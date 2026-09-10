@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<!--
+  rover.urdf.xacro : top-level assembly.
+  Build a flat URDF for inspection with:
+      xacro rover.urdf.xacro > /tmp/rover.urdf
+      check_urdf /tmp/rover.urdf
+-->
+<robot name="lunar_rover" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="$(find lunar_rover)/urdf/properties.xacro"/>
+  <xacro:include filename="$(find lunar_rover)/urdf/materials.xacro"/>
+  <xacro:include filename="$(find lunar_rover)/urdf/inertials.xacro"/>
+  <xacro:include filename="$(find lunar_rover)/urdf/wheel.xacro"/>
+  <xacro:include filename="$(find lunar_rover)/urdf/rocker_bogie.xacro"/>
+  <xacro:include filename="$(find lunar_rover)/urdf/rover.gazebo.xacro"/>
+
+  <!-- ===================== CHASSIS ===================== -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="${chassis_len} ${chassis_wid} ${chassis_hei}"/></geometry>
+      <material name="grey"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="${chassis_len} ${chassis_wid} ${chassis_hei}"/></geometry>
+    </collision>
+    <xacro:box_inertia m="${chassis_mass}"
+                       x="${chassis_len}" y="${chassis_wid}" z="${chassis_hei}"/>
+  </link>
+
+  <!-- IMU frame on top of the chassis (rigidly fixed) -->
+  <link name="imu_link">
+    <visual>
+      <geometry><box size="0.03 0.03 0.01"/></geometry>
+      <material name="blue"/>
+    </visual>
+    <xacro:box_inertia m="0.02" x="0.03" y="0.03" z="0.01"/>
+  </link>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child  link="imu_link"/>
+    <origin xyz="0 0 ${chassis_hei/2 + 0.006}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ===================== SUSPENSION ===================== -->
+  <xacro:rocker_bogie side="left"  reflect="1"/>
+  <xacro:rocker_bogie side="right" reflect="-1"/>
+
+</robot>

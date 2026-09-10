@@ -1,0 +1,69 @@
+<?xml version="1.0"?>
+<!--
+  properties.xacro
+  =================
+  All tunable dimensions, masses and dynamics for the rover live here.
+  Change a number in this file and the whole model + Gazebo drive config
+  updates consistently.  Frame convention: X forward, Y left, Z up.
+  Lengths in metres, masses in kg, angles in radians.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ============ Global constants ============ -->
+  <xacro:property name="PI" value="3.14159265358979"/>
+
+  <!-- ============ Chassis (base_link) ============ -->
+  <xacro:property name="chassis_len"  value="0.70"/>
+  <xacro:property name="chassis_wid"  value="0.50"/>
+  <xacro:property name="chassis_hei"  value="0.25"/>
+  <xacro:property name="chassis_mass" value="25.0"/>
+
+  <!-- ============ Wheels ============ -->
+  <xacro:property name="wheel_radius" value="0.15"/>
+  <xacro:property name="wheel_width"  value="0.12"/>
+  <xacro:property name="wheel_mass"   value="1.5"/>
+
+  <!-- ============ Rocker-bogie geometry ============ -->
+  <!-- Rocker pivot position on the side of the chassis (relative to base_link) -->
+  <xacro:property name="rocker_px" value="0.08"/>
+  <xacro:property name="rocker_py" value="0.26"/>
+  <xacro:property name="rocker_pz" value="0.00"/>
+
+  <!-- Front wheel, measured from the rocker pivot -->
+  <xacro:property name="front_dx" value="0.30"/>
+  <xacro:property name="front_dy" value="0.08"/>
+  <xacro:property name="front_dz" value="-0.26"/>
+
+  <!-- Bogie pivot, measured from the rocker pivot -->
+  <xacro:property name="bogie_dx" value="-0.22"/>
+  <xacro:property name="bogie_dy" value="0.00"/>
+  <xacro:property name="bogie_dz" value="-0.18"/>
+
+  <!-- Middle wheel, measured from the bogie pivot -->
+  <xacro:property name="mid_dx" value="0.12"/>
+  <xacro:property name="mid_dy" value="0.08"/>
+  <xacro:property name="mid_dz" value="-0.08"/>
+
+  <!-- Rear wheel, measured from the bogie pivot -->
+  <xacro:property name="rear_dx" value="-0.20"/>
+  <xacro:property name="rear_dy" value="0.08"/>
+  <xacro:property name="rear_dz" value="-0.08"/>
+
+  <!-- Suspension arm masses -->
+  <xacro:property name="rocker_mass" value="1.2"/>
+  <xacro:property name="bogie_mass"  value="0.9"/>
+
+  <!-- Passive pivot dynamics (no motor; damping/friction only) -->
+  <xacro:property name="susp_damping"  value="1.0"/>
+  <xacro:property name="susp_friction" value="0.5"/>
+  <xacro:property name="susp_limit"    value="0.7"/>   <!-- +/- travel, rad -->
+
+  <!-- Wheel drive joint limits -->
+  <xacro:property name="wheel_effort"   value="40.0"/>
+  <xacro:property name="wheel_velocity" value="20.0"/>
+
+  <!-- ============ Derived ============ -->
+  <!-- Half-track: distance from centre line to a wheel centre -->
+  <xacro:property name="wheel_y" value="${rocker_py + front_dy}"/>
+
+</robot>

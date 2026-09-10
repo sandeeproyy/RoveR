@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<!--
+  wheel.xacro : one driven wheel + its Gazebo contact surface.
+  A wheel is a cylinder whose symmetry (spin) axis is Y, so the visual
+  and collision cylinders are rolled +90 deg about X.  The joint is
+  'continuous' (free 360 deg spin) and is driven by the diff-drive plugin.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="wheel" params="name parent x y z">
+
+    <link name="${name}">
+      <visual>
+        <origin xyz="0 0 0" rpy="${PI/2} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${PI/2} 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+      </collision>
+      <xacro:wheel_inertia m="${wheel_mass}" r="${wheel_radius}" l="${wheel_width}"/>
+    </link>
+
+    <joint name="${name}_joint" type="continuous">
+      <parent link="${parent}"/>
+      <child  link="${name}"/>
+      <origin xyz="${x} ${y} ${z}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit effort="${wheel_effort}" velocity="${wheel_velocity}"/>
+      <dynamics damping="0.05" friction="0.1"/>
+    </joint>
+
+    <!-- Ground contact: high grip, stiff-but-damped normal contact -->
+    <gazebo reference="${name}">
+      <mu1>1.1</mu1>
+      <mu2>1.1</mu2>
+      <kp>1.0e6</kp>
+      <kd>1.0e2</kd>
+      <minDepth>0.001</minDepth>
+      <maxVel>1.0</maxVel>
+      <fdir1>1 0 0</fdir1>
+      <material>Gazebo/DarkGrey</material>
+    </gazebo>
+
+  </xacro:macro>
+
+</robot>

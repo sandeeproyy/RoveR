@@ -1,0 +1,8 @@
+# Normalize all text to LF (this repo is authored on Windows, run on Linux)
+* text=auto eol=lf
+
+# Binary assets (generated terrain media) must never be line-ending converted
+*.png binary
+*.jpg binary
+*.dae binary
+*.stl binary

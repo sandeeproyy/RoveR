@@ -1,0 +1,104 @@
+<?xml version="1.0"?>
+<!--
+  rocker_bogie.xacro : one complete side of the rocker-bogie suspension.
+
+  Kinematic tree for one side (URDF is a tree - no closed loops):
+
+      base_link
+         |  (rocker pivot, passive revolute about Y)
+      {side}_rocker ------------------------- front wheel (driven)
+         |  (bogie pivot, passive revolute about Y)
+      {side}_bogie ---- middle wheel (driven)
+                   \--- rear wheel  (driven)
+
+  The two rocker pivots are independent passive joints (the "simplified"
+  differential): the body floats on the average of both sides through the
+  physics contacts instead of a mechanical differential bar.  reflect = +1
+  for the left side, -1 for the right (mirrors everything across Y).
+
+  Arm visuals are thin boxes tilted to connect pivot -> wheel; they carry
+  the link mass but never touch the ground (only wheels have ground
+  collision), so they don't affect driving physics.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="rocker_bogie" params="side reflect">
+
+    <!-- ===================== ROCKER ===================== -->
+    <!-- geometry of the two rocker arms (pivot->front wheel, pivot->bogie) -->
+    <xacro:property name="front_len"   value="${sqrt(front_dx*front_dx + front_dz*front_dz)}"/>
+    <xacro:property name="front_pitch" value="${atan2(-front_dz, front_dx)}"/>
+    <xacro:property name="bog_len"     value="${sqrt(bogie_dx*bogie_dx + bogie_dz*bogie_dz)}"/>
+    <xacro:property name="bog_pitch"   value="${atan2(-bogie_dz, bogie_dx)}"/>
+
+    <link name="${side}_rocker">
+      <!-- arm toward the front wheel -->
+      <visual>
+        <origin xyz="${front_dx/2} ${reflect*front_dy/2} ${front_dz/2}"
+                rpy="0 ${front_pitch} 0"/>
+        <geometry><box size="${front_len} 0.045 0.045"/></geometry>
+        <material name="orange"/>
+      </visual>
+      <!-- arm toward the bogie pivot -->
+      <visual>
+        <origin xyz="${bogie_dx/2} ${reflect*bogie_dy/2} ${bogie_dz/2}"
+                rpy="0 ${bog_pitch} 0"/>
+        <geometry><box size="${bog_len} 0.045 0.045"/></geometry>
+        <material name="orange"/>
+      </visual>
+      <xacro:box_inertia m="${rocker_mass}" x="0.60" y="0.05" z="0.35"
+                         oy="${reflect*0.02}" oz="-0.12"/>
+    </link>
+
+    <joint name="${side}_rocker_joint" type="revolute">
+      <parent link="base_link"/>
+      <child  link="${side}_rocker"/>
+      <origin xyz="${rocker_px} ${reflect*rocker_py} ${rocker_pz}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="${-susp_limit}" upper="${susp_limit}" effort="50.0" velocity="10.0"/>
+      <dynamics damping="${susp_damping}" friction="${susp_friction}"/>
+    </joint>
+
+    <xacro:wheel name="${side}_front_wheel" parent="${side}_rocker"
+                 x="${front_dx}" y="${reflect*front_dy}" z="${front_dz}"/>
+
+    <!-- ===================== BOGIE ===================== -->
+    <xacro:property name="mid_len"    value="${sqrt(mid_dx*mid_dx + mid_dz*mid_dz)}"/>
+    <xacro:property name="mid_pitch"  value="${atan2(-mid_dz, mid_dx)}"/>
+    <xacro:property name="rear_len"   value="${sqrt(rear_dx*rear_dx + rear_dz*rear_dz)}"/>
+    <xacro:property name="rear_pitch" value="${atan2(-rear_dz, rear_dx)}"/>
+
+    <link name="${side}_bogie">
+      <visual>
+        <origin xyz="${mid_dx/2} ${reflect*mid_dy/2} ${mid_dz/2}"
+                rpy="0 ${mid_pitch} 0"/>
+        <geometry><box size="${mid_len} 0.045 0.045"/></geometry>
+        <material name="orange"/>
+      </visual>
+      <visual>
+        <origin xyz="${rear_dx/2} ${reflect*rear_dy/2} ${rear_dz/2}"
+                rpy="0 ${rear_pitch} 0"/>
+        <geometry><box size="${rear_len} 0.045 0.045"/></geometry>
+        <material name="orange"/>
+      </visual>
+      <xacro:box_inertia m="${bogie_mass}" x="0.40" y="0.05" z="0.18"
+                         oy="${reflect*0.04}" oz="-0.05"/>
+    </link>
+
+    <joint name="${side}_bogie_joint" type="revolute">
+      <parent link="${side}_rocker"/>
+      <child  link="${side}_bogie"/>
+      <origin xyz="${bogie_dx} ${reflect*bogie_dy} ${bogie_dz}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="${-susp_limit}" upper="${susp_limit}" effort="50.0" velocity="10.0"/>
+      <dynamics damping="${susp_damping}" friction="${susp_friction}"/>
+    </joint>
+
+    <xacro:wheel name="${side}_mid_wheel" parent="${side}_bogie"
+                 x="${mid_dx}" y="${reflect*mid_dy}" z="${mid_dz}"/>
+    <xacro:wheel name="${side}_rear_wheel" parent="${side}_bogie"
+                 x="${rear_dx}" y="${reflect*rear_dy}" z="${rear_dz}"/>
+
+  </xacro:macro>
+
+</robot>
