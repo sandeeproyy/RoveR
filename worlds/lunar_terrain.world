@@ -4,7 +4,7 @@
 
   REQUIRES generated media (not committed to git):
       python3 scripts/make_heightmap.py
-      colcon build --packages-select lunar_rover   # so the PNGs get installed
+      colcon build   (so the generated PNGs get installed)
 
   Launch with:
       ros2 launch lunar_rover gazebo_terrain.launch.py

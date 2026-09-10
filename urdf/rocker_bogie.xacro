@@ -2,21 +2,31 @@
 <!--
   rocker_bogie.xacro : one complete side of the rocker-bogie suspension.
 
-  Kinematic tree for one side (URDF is a tree - no closed loops):
+  Kinematic tree for one side (URDF is a tree, so no closed loops):
 
       base_link
-         |  (rocker pivot, passive revolute about Y)
-      {side}_rocker ------------------------- front wheel (driven)
-         |  (bogie pivot, passive revolute about Y)
-      {side}_bogie ---- middle wheel (driven)
-                   \--- rear wheel  (driven)
+         |   rocker pivot : passive revolute about Y
+         v
+      {side}_rocker  +-> front wheel (driven)
+         |   bogie pivot : passive revolute about Y
+         v
+      {side}_bogie   +-> middle wheel (driven)
+                     +-> rear wheel   (driven)
 
-  The two rocker pivots are independent passive joints (the "simplified"
-  differential): the body floats on the average of both sides through the
-  physics contacts instead of a mechanical differential bar.  reflect = +1
-  for the left side, -1 for the right (mirrors everything across Y).
+  XML GOTCHA: do not draw these branches with a run of hyphens.  The XML
+  spec forbids a doubled hyphen anywhere inside a comment, so xacro dies
+  with "XML parsing error: not well-formed (invalid token)".  Use the
+  single-hyphen arrows above instead.
 
-  Arm visuals are thin boxes tilted to connect pivot -> wheel; they carry
+  reflect = +1 for the left side, -1 for the right (mirrors across Y).
+
+  The two rocker pivots are independent passive joints, sprung toward zero:
+  they ARE the simplified differential.  Because both hinges are collinear
+  about Y they cannot hold up the chassis pitch on their own, so the springs
+  (rocker_stiffness / bogie_stiffness) supply the restoring torque that keeps
+  the body level.  See PLAN.md section 0.
+
+  Arm visuals are thin boxes tilted to connect pivot to wheel; they carry
   the link mass but never touch the ground (only wheels have ground
   collision), so they don't affect driving physics.
 -->
