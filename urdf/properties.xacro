@@ -24,18 +24,34 @@
   <xacro:property name="wheel_mass"   value="1.5"/>
 
   <!-- ============ Rocker-bogie geometry ============ -->
-  <!-- Rocker pivot position on the side of the chassis (relative to base_link) -->
-  <xacro:property name="rocker_px" value="0.08"/>
+  <!--
+    IMPORTANT - chassis pitch stability.
+    The left and right rocker joints are both revolute about Y and are
+    COLLINEAR (same x, same z), so together they leave the chassis with one
+    unconstrained DOF: pitch.  A revolute joint cannot transmit a moment about
+    its own axis, so nothing else holds the body's pitch up.
+
+    Therefore the rocker axis is placed at x=0, z=0 - exactly through the
+    chassis centre of mass.  Gravity then has ZERO lever arm about that axis,
+    so there is no static pitch torque to tip the rover onto its nose.
+    (With rocker_px=0.08 the 0.08 m offset produced ~3.2 N.m of unopposed
+    pitch torque and the rover flopped to its joint limit on spawn.)
+
+    Residual pitch is held by the joint springs further down
+    (rocker_stiffness / bogie_stiffness), which act as the simplified
+    differential.  If you move the chassis CoM, move this axis with it.
+  -->
+  <xacro:property name="rocker_px" value="0.00"/>
   <xacro:property name="rocker_py" value="0.26"/>
   <xacro:property name="rocker_pz" value="0.00"/>
 
   <!-- Front wheel, measured from the rocker pivot -->
-  <xacro:property name="front_dx" value="0.30"/>
+  <xacro:property name="front_dx" value="0.38"/>
   <xacro:property name="front_dy" value="0.08"/>
   <xacro:property name="front_dz" value="-0.26"/>
 
   <!-- Bogie pivot, measured from the rocker pivot -->
-  <xacro:property name="bogie_dx" value="-0.22"/>
+  <xacro:property name="bogie_dx" value="-0.14"/>
   <xacro:property name="bogie_dy" value="0.00"/>
   <xacro:property name="bogie_dz" value="-0.18"/>
 
@@ -49,14 +65,33 @@
   <xacro:property name="rear_dy" value="0.08"/>
   <xacro:property name="rear_dz" value="-0.08"/>
 
+  <!--
+    Resulting wheel centres in base_link (all at z = -0.26, so the rover
+    stands level):  front x=+0.38, middle x=-0.02, rear x=-0.34.
+    Footprint centroid x = +0.007 ~= 0, i.e. the CoM sits centred over the
+    wheelbase.  Wheel bottoms are at z = -0.41 -> spawn base_link at ~0.42.
+  -->
+
   <!-- Suspension arm masses -->
   <xacro:property name="rocker_mass" value="1.2"/>
   <xacro:property name="bogie_mass"  value="0.9"/>
 
-  <!-- Passive pivot dynamics (no motor; damping/friction only) -->
-  <xacro:property name="susp_damping"  value="1.0"/>
-  <xacro:property name="susp_friction" value="0.5"/>
-  <xacro:property name="susp_limit"    value="0.7"/>   <!-- +/- travel, rad -->
+  <!-- ============ Passive pivot dynamics ============ -->
+  <!--
+    These joints have no motor.  The springs are what give the chassis pitch
+    any stiffness at all (see the note above) - without them the body is in
+    neutral equilibrium and slowly drifts.  Keep them SOFT: on the Moon a
+    wheel only carries ~10 N, so terrain torque on a rocker is only ~3 N.m.
+    Too stiff and the mechanism goes rigid and stops following the ground.
+
+      stiffness 80 N.m/rad  ->  3 N.m terrain torque deflects ~2 deg
+      damping   4.0         ->  near-critical for the ~1.15 kg.m2 pitch mode
+  -->
+  <xacro:property name="susp_damping"     value="4.0"/>
+  <xacro:property name="susp_friction"    value="0.1"/>
+  <xacro:property name="susp_limit"       value="0.7"/>   <!-- +/- travel, rad -->
+  <xacro:property name="rocker_stiffness" value="80.0"/>  <!-- N.m/rad -->
+  <xacro:property name="bogie_stiffness"  value="40.0"/>  <!-- N.m/rad -->
 
   <!-- Wheel drive joint limits -->
   <xacro:property name="wheel_effort"   value="40.0"/>
@@ -65,5 +100,8 @@
   <!-- ============ Derived ============ -->
   <!-- Half-track: distance from centre line to a wheel centre -->
   <xacro:property name="wheel_y" value="${rocker_py + front_dy}"/>
+
+  <!-- Height of base_link when the wheels rest on flat ground -->
+  <xacro:property name="stand_height" value="${-(front_dz) + wheel_radius}"/>
 
 </robot>

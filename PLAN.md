@@ -21,13 +21,40 @@ URDF describes a **tree** — it cannot express that closed loop. We chose the
 
 - Each side is an open chain:
   `base_link → rocker (passive pivot) → {front wheel + bogie (passive pivot) → {mid wheel, rear wheel}}`.
-- The two rocker pivots are **independent passive revolute joints** (damped
-  hinges, no motor). The chassis is a free-floating rigid body; physics + the
-  six wheel contacts settle it onto the terrain. There is **no differential
-  bar** averaging the two sides — the body pitch emerges from contact forces.
-- This is stable, needs no plugins for loop-closure, and is accurate enough for
-  driving/terrain sims. The true differential is documented in Phase 8 as an
-  upgrade path.
+- The two rocker pivots are **independent passive revolute joints** (damped,
+  lightly sprung hinges, no motor). There is no differential bar averaging the
+  two sides.
+
+### ⚠️ The chassis pitch trap (why the rover nose-dives if you get this wrong)
+
+Both rocker joints rotate about **Y**, and both sit at the same X and Z — they
+are **collinear**, sharing one axis line. A revolute joint transmits forces and
+moments about other axes but **never a moment about its own axis**. So the two
+hinges together leave the chassis with **one totally unconstrained DOF: pitch.**
+The wheels hold up the *rockers*; nothing holds up the *body's pitch*.
+
+Two things keep the body level, and you need both:
+
+1. **The rocker axis passes through the chassis CoM** (`rocker_px = 0`,
+   `rocker_pz = 0`, CoM at the `base_link` origin) so gravity has a **zero
+   lever arm** about that axis and generates no static pitch torque.
+   With the axis 0.08 m off the CoM it produced
+   `25 kg × 1.62 m/s² × 0.08 m ≈ 3.2 N·m` of unopposed torque and the rover
+   swung to its `±0.7 rad` joint limit — a 40° nose-dive — on spawn.
+2. **Soft torsional springs on the passive pivots**
+   (`rocker_stiffness`, `bogie_stiffness` via the Gazebo `springStiffness`
+   joint extension). Step 1 alone leaves pitch in *neutral* equilibrium — no
+   restoring force, so it drifts. The springs supply the restoring torque and
+   define the nominal level pose. They are the simplified differential.
+
+Keep the springs **soft**: on the Moon a wheel carries only ~10 N, so terrain
+torque on a rocker is only ~3 N·m. Too stiff and the mechanism goes rigid and
+stops following the ground, which defeats the whole point of a rocker-bogie.
+
+If you ever move the chassis CoM (add an arm, battery, payload), **move the
+rocker axis with it** or re-add a static pitch torque.
+
+The full differential is documented in Phase 8 as an upgrade path.
 
 Per side the joints are:
 
@@ -64,8 +91,9 @@ number and the model + drive config stay consistent.
 | Wheelbase (front↔rear wheel) | ≈ 0.72 m |
 | Ground clearance (chassis bottom) | ≈ 0.285 m |
 | Wheel centres, X | front +0.38, mid −0.02, rear −0.34 |
-| Rocker pivot (on base) | (0.08, ±0.26, 0.00) |
+| Rocker pivot (on base) | (0.00, ±0.26, 0.00) — **on the chassis CoM**, see §0 |
 | Bogie pivot (on base) | (−0.14, ±0.26, −0.18) |
+| Rocker / bogie spring | 80 / 40 N·m·rad⁻¹, damping 4.0 |
 | Total mass | ≈ 38 kg |
 
 Inertia tensors are computed analytically (box + cylinder) in
@@ -227,10 +255,13 @@ Everything below is a knob you already have in the files.
 
 | Symptom | Fix | Where |
 |---|---|---|
+| **Rover nose-dives / tips onto its front face on spawn** (but looks fine in RViz) | chassis pitch is unconstrained — keep `rocker_px`/`rocker_pz` on the chassis CoM **and** keep `rocker_stiffness` > 0. See §0. | `urdf/properties.xacro` |
+| Body sags/rocks slowly fore-aft while driving | raise `rocker_stiffness` (80→150) and/or `susp_damping` | `urdf/properties.xacro` |
+| Suspension feels rigid, wheels lift off bumps | lower `rocker_stiffness` (80→40) and `bogie_stiffness` | `urdf/properties.xacro` |
 | Rover jitters / vibrates at rest | raise solver `iters` (100→150), lower `max_step_size` (0.001→0.0005) | `worlds/lunar.world` |
 | Wheels sink into ground | raise wheel `kp` (1e6→1e7); keep `minDepth` 0.001 | `urdf/wheel.xacro` |
 | No traction / wheels spin in place | raise `mu1`,`mu2` (1.1→2.0) | `urdf/wheel.xacro` |
-| Suspension bounces / oscillates | raise `susp_damping` (1.0→3.0) | `urdf/properties.xacro` |
+| Suspension bounces / oscillates | raise `susp_damping` (4.0→8.0) | `urdf/properties.xacro` |
 | Rover tips over turning | lower speed; raise wheel `mu`; lower CoM (`chassis_hei`) | teleop / properties |
 | Turns are sluggish (skid scrub) | reduce `mu2` (lateral) below `mu1`, e.g. mu1=1.5 mu2=0.8 | `urdf/wheel.xacro` |
 | Want Earth gravity | set `<gravity>0 0 -9.81` | `worlds/lunar.world` |

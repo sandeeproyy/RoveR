@@ -59,7 +59,10 @@ def generate_launch_description():
         arguments=[
             '-topic', 'robot_description',
             '-entity', 'lunar_rover',
-            '-z', '0.45',
+            # Wheel bottoms are at z=-0.41 in base_link, so 0.42 is a 1 cm drop:
+            # enough to avoid initial ground interpenetration, small enough that
+            # the suspension barely notices.
+            '-z', '0.42',
         ],
     )
 

@@ -59,6 +59,22 @@
       <dynamics damping="${susp_damping}" friction="${susp_friction}"/>
     </joint>
 
+    <!--
+      Torsional spring on the passive pivot.  This is the "simplified
+      differential": it is the only thing giving the chassis pitch DOF any
+      stiffness, because the two collinear rocker hinges cannot transmit a
+      moment about their shared Y axis.  springReference=0 means the spring
+      pulls the suspension back to the nominal (level) pose.
+      URDF <dynamics> cannot express stiffness, so it goes in a Gazebo
+      extension block.  Verify it survived URDF->SDF conversion with:
+          gz sdf -p /tmp/rover.urdf | grep -A2 spring_stiffness
+    -->
+    <gazebo reference="${side}_rocker_joint">
+      <implicitSpringDamper>true</implicitSpringDamper>
+      <springStiffness>${rocker_stiffness}</springStiffness>
+      <springReference>0.0</springReference>
+    </gazebo>
+
     <xacro:wheel name="${side}_front_wheel" parent="${side}_rocker"
                  x="${front_dx}" y="${reflect*front_dy}" z="${front_dz}"/>
 
@@ -93,6 +109,14 @@
       <limit lower="${-susp_limit}" upper="${susp_limit}" effort="50.0" velocity="10.0"/>
       <dynamics damping="${susp_damping}" friction="${susp_friction}"/>
     </joint>
+
+    <!-- Softer spring: the bogie is already held by its two ground contacts,
+         this just keeps it near its nominal shape. -->
+    <gazebo reference="${side}_bogie_joint">
+      <implicitSpringDamper>true</implicitSpringDamper>
+      <springStiffness>${bogie_stiffness}</springStiffness>
+      <springReference>0.0</springReference>
+    </gazebo>
 
     <xacro:wheel name="${side}_mid_wheel" parent="${side}_bogie"
                  x="${mid_dx}" y="${reflect*mid_dy}" z="${mid_dz}"/>
