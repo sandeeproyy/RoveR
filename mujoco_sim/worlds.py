@@ -60,7 +60,7 @@ def _header(gravity=(0, 0, -C.G_MOON)):
   <visual>
     <global offwidth="1600" offheight="1000" azimuth="-130" elevation="-18"/>
     <quality shadowsize="4096" offsamples="8"/>
-    <headlight ambient="0.12 0.12 0.12" diffuse="0.35 0.35 0.35" specular="0 0 0"/>
+    <headlight ambient="0.18 0.18 0.18" diffuse="0.45 0.45 0.45" specular="0 0 0"/>
     <map znear="0.01" zfar="200" shadowclip="8"/>
   </visual>"""
 
@@ -72,9 +72,9 @@ def _assets(extra=""):
     <texture name="sky" type="skybox" builtin="gradient" rgb1="0.02 0.02 0.03" rgb2="0 0 0" width="512" height="512"
              mark="random" markrgb="0.9 0.9 0.9" random="0.0015"/>
     <texture name="regolith_tex" type="2d" builtin="flat" rgb1="0.55 0.53 0.50" mark="random"
-             markrgb="0.40 0.39 0.37" random="0.35" width="1024" height="1024"/>
-    <material name="regolith" texture="regolith_tex" texrepeat="40 40" texuniform="false" reflectance="0"/>
-    <material name="rock" rgba="0.36 0.35 0.33 1" reflectance="0"/>
+             markrgb="0.46 0.45 0.43" random="0.25" width="1024" height="1024"/>
+    <material name="regolith" texture="regolith_tex" texrepeat="60 60" texuniform="false" reflectance="0" specular="0.05" shininess="0.05"/>
+    <material name="rock" rgba="0.45 0.44 0.42 1" reflectance="0" specular="0.05"/>
     <material name="obstacle" rgba="0.48 0.45 0.40 1"/>
     {parts['assets']}
     {extra}
@@ -99,7 +99,7 @@ def _footer(parts):
 
 
 def _sun():
-    return ('<light name="sun" directional="true" castshadow="true" pos="0 0 10" dir="-0.75 0.35 -0.45" '
+    return ('<light name="sun" directional="true" castshadow="true" pos="0 0 10" dir="-0.6 0.3 -0.6" '
             'diffuse="1.1 1.1 1.05" specular="0.1 0.1 0.1"/>')
 
 

@@ -124,13 +124,13 @@ def rover_parts(use_meshes=True):
                 assets.append(f'<mesh name="m_{ln}" file="{L["mesh"]}" scale="0.001 0.001 0.001"/>')
     assets.append('<material name="frame" rgba="0.72 0.74 0.78 1"/>')
     assets.append('<material name="wheelmat" rgba="0.15 0.15 0.16 1"/>')
-    assets.append('<material name="payload" rgba="0.85 0.55 0.15 0.55"/>')
+    assets.append('<material name="payload" rgba="0.80 0.50 0.15 1"/>')
 
     defaults = f"""
     <default class="rover">
       <joint damping="{C.JOINT_DAMPING}" armature="0.0005"/>
       <default class="wheel">
-        <geom {ROBOT_COL} material="wheelmat" friction="0.1 {C.TORSIONAL_FRICTION} {C.ROLLING_FRICTION}"
+        <geom {ROBOT_COL} material="wheelmat" group="{3 if use_meshes else 0}" friction="0.1 {C.TORSIONAL_FRICTION} {C.ROLLING_FRICTION}"
               condim="6" mass="0" solref="{C.SOLREF[0]} {C.SOLREF[1]}" solimp="{' '.join(str(v) for v in C.SOLIMP)}"/>
       </default>
       <default class="arm">
@@ -185,7 +185,15 @@ def rover_parts(use_meshes=True):
                 iz = m / 3 * (hs[0] ** 2 + hs[1] ** 2)
                 s.append(f'{indent}  <body name="{name}" pos="{_fmt(p)}">')
                 s.append(f'{indent}    <inertial pos="0 0 0" mass="{m}" diaginertia="{ix:.6g} {iy:.6g} {iz:.6g}"/>')
-                s.append(f'{indent}    <geom class="vis" type="box" size="{_fmt(hs)}" material="payload"/>')
+                if name.startswith("drill"):
+                    # simple drill mast: two 20x20 posts, carriage, auger (drawing only)
+                    zb = 0.30 - p[2]                     # chassis top relative to the drill CoG
+                    s.append(f'{indent}    <geom class="vis" type="box" size="0.01 0.01 0.16" pos="0.0 0.045 {zb + 0.16:.3f}" material="frame"/>')
+                    s.append(f'{indent}    <geom class="vis" type="box" size="0.01 0.01 0.16" pos="0.0 -0.045 {zb + 0.16:.3f}" material="frame"/>')
+                    s.append(f'{indent}    <geom class="vis" type="box" size="0.03 0.06 0.025" pos="0.02 0 {zb + 0.22:.3f}" material="payload"/>')
+                    s.append(f'{indent}    <geom class="vis" type="cylinder" size="0.0125 0.12" pos="{C.DRILL_AXIS_XY[0] - p[0]:.3f} 0 {zb + 0.10:.3f}" rgba="0.6 0.6 0.62 1"/>')
+                else:
+                    s.append(f'{indent}    <geom class="vis" type="box" size="{_fmt(hs)}" material="payload" group="3"/>')
                 s.append(f'{indent}  </body>')
             s.append(f'{indent}  <site name="drill_axis" pos="{C.DRILL_AXIS_XY[0]} {C.DRILL_AXIS_XY[1]} 0.30" size="0.01" rgba="1 0 0 1"/>')
             s.append(f'{indent}  <site name="imu" pos="0.018 0 0.235" size="0.01"/>')

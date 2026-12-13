@@ -14,8 +14,8 @@ import numpy as np
 
 PRESETS = {
     #            craters/100m2  rough rms  rocks/m2  mean rock D  undulation
-    "mare":     dict(crater_density=3.0, rough=0.010, rock_density=0.12, rock_mean_d=0.09, undul=0.10),
-    "highland": dict(crater_density=6.0, rough=0.022, rock_density=0.35, rock_mean_d=0.12, undul=0.25),
+    "mare":     dict(crater_density=3.0, rough=0.008, rock_density=0.12, rock_mean_d=0.09, undul=0.10),
+    "highland": dict(crater_density=6.0, rough=0.018, rock_density=0.35, rock_mean_d=0.12, undul=0.25),
 }
 
 
@@ -58,12 +58,16 @@ class Terrain:
 
 
 # ------------------------------------------------------------------ generation
-def _fractal_noise(n, res, rms, beta, rng):
-    """Gaussian random surface with power spectrum ~ f^-beta, scaled to rms."""
+def _fractal_noise(n, res, rms, beta, rng, smooth=0.0):
+    """Gaussian random surface with power spectrum ~ f^-beta, scaled to rms.
+    smooth (m): Gaussian low-pass, removes features shorter than ~3x smooth."""
     kx = np.fft.fftfreq(n, d=res)
     k = np.hypot(*np.meshgrid(kx, kx))
     k[0, 0] = np.inf
     amp = k ** (-beta / 2)
+    if smooth > 0:
+        kk = np.where(np.isinf(k), 0.0, k)
+        amp = amp * np.exp(-0.5 * (2 * np.pi * kk * smooth) ** 2)
     phase = np.exp(2j * np.pi * rng.random((n, n)))
     z = np.real(np.fft.ifft2(amp * phase))
     z -= z.mean()
@@ -78,7 +82,7 @@ def make_terrain(kind="mare", seed=1, half=12.0, res=0.05):
     X, Y = np.meshgrid(xs, xs)
 
     h = _fractal_noise(n, res, P["undul"], 3.6, rng)          # long-wave undulation
-    h += _fractal_noise(n, res, P["rough"], 2.2, rng)         # small-scale roughness
+    h += _fractal_noise(n, res, P["rough"], 3.0, rng, smooth=0.08)   # roughness, nothing sharper than ~25 cm
 
     # craters: power-law diameters between 0.6 and 7 m
     area = (2 * half) ** 2
@@ -96,7 +100,8 @@ def make_terrain(kind="mare", seed=1, half=12.0, res=0.05):
         inside = r <= R
         bowl = -depth + (depth + rim) * (r / R) ** 2
         outer = rim * (R / np.maximum(r, 1e-6)) ** 3
-        h += np.where(inside, bowl, outer)
+        prof = np.where(inside, bowl, outer)
+        h += prof
         craters.append((float(cx), float(cy), float(d_i), float(depth)))
 
     terr = Terrain(kind, seed, half, res, h, craters=craters)
