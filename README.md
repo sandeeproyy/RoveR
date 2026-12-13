@@ -14,6 +14,17 @@ sunlight, regolith, craters and rocks).
 
 > Full design notes, physics tuning table and roadmap are in **[PLAN.md](PLAN.md)**.
 
+### New: the real rover from CAD, and a lunar test campaign
+
+| Folder | What it is |
+|---|---|
+| [`cad_model/`](cad_model) | The rover exported from Fusion (`ROVER_MASTER_REV00`): URDF with CAD masses and inertias, STL meshes, mass table, Simscape import script |
+| [`mujoco_sim/`](mujoco_sim) | MuJoCo lunar test campaign on that model: obstacles, 30° slopes, crater-field traverse and drilling stability, with an automatic HTML report. Start with `python3 selfcheck.py` |
+| [`docs/analysis/`](docs/analysis) | Design calculations (`design_calcs.py`), drill-sampler design, motor and mobility check |
+| [`docs/fea/`](docs/fea) | FEA load cases, setup notes and the materials list for each part |
+
+The ROS 2 + Gazebo package below still uses the simplified parametric xacro rover.
+
 ---
 
 ## 1. Prerequisites
@@ -167,6 +178,9 @@ worlds/      lunar.world (default), lunar_terrain.world (heightmap)
 scripts/     make_heightmap.py (procedural lunar terrain generator)
 config/      rover.rviz
 PLAN.md      detailed build/physics/tuning/roadmap
+cad_model/   CAD-exported URDF, STL meshes and mass properties (Fusion)
+mujoco_sim/  MuJoCo lunar test campaign + report generator
+docs/        design calculations, drill design, FEA load cases
 ```
 
 ---

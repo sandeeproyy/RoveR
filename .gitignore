@@ -18,3 +18,7 @@ worlds/media/
 *.swp
 *~
 .DS_Store
+
+# ---- MuJoCo simulation outputs / venv ----
+mujoco_sim/results/
+mujoco_sim/.venv/

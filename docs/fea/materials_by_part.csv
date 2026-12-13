@@ -1,0 +1,101 @@
+component,material,instances,mass_each_kg,mass_total_kg,density,youngs_modulus,poisson_ratio,yield_strength,tensile_strength
+Component21,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component22,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component23,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component24,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component25,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component26,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component27,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component28,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component29,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component30,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component31,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component32,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component33,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component34,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component35,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component36,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component37,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component38,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component39,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component40,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component41,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component42,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component43,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Component44,Steel,1,0.0163,0.0163,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+L Bolt M4 x 15 Stainless Steel,Stainless Steel,6,0.0030,0.0180,8000.0 KilogramPerCubicMeter,193000000.0 Kilopascal,0.3 Unitless,250000.0 Kilopascal,540000.0 Kilopascal
+L Bolt M4 x 15 Stainless Steel(Mirror),Stainless Steel,1,0.0030,0.0030,8000.0 KilogramPerCubicMeter,193000000.0 Kilopascal,0.3 Unitless,250000.0 Kilopascal,540000.0 Kilopascal
+L Bolt M4 x 15 Stainless Steel(Mirror) 2,Generic,1,0.0004,0.0004,1000.0 KilogramPerCubicMeter,0.0 Kilopascal,0.0 Unitless,0.0 Kilopascal,0.0 Kilopascal
+L Bolt M4 x 15 Stainless Steel(Mirror) 3,Generic,1,0.0004,0.0004,1000.0 KilogramPerCubicMeter,0.0 Kilopascal,0.0 Unitless,0.0 Kilopascal,0.0 Kilopascal
+M5 Dome nut,Stainless Steel,2,0.0019,0.0039,8000.0 KilogramPerCubicMeter,193000000.0 Kilopascal,0.3 Unitless,250000.0 Kilopascal,540000.0 Kilopascal
+M5 Dome nut(Mirror),Stainless Steel,1,0.0019,0.0019,8000.0 KilogramPerCubicMeter,193000000.0 Kilopascal,0.3 Unitless,250000.0 Kilopascal,540000.0 Kilopascal
+M5 Dome nut(Mirror) 2,Steel,1,0.0019,0.0019,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+Stainless steel-Shoulder screw ISO 7379-6-M5-50-N,Stainless Steel,2,0.0153,0.0305,8000.0 KilogramPerCubicMeter,193000000.0 Kilopascal,0.3 Unitless,250000.0 Kilopascal,540000.0 Kilopascal
+Stainless steel-Shoulder screw ISO 7379-6-M5-50-N(Mirror),Stainless Steel,1,0.0153,0.0153,8000.0 KilogramPerCubicMeter,193000000.0 Kilopascal,0.3 Unitless,250000.0 Kilopascal,540000.0 Kilopascal
+Stainless steel-Shoulder screw ISO 7379-6-M5-50-N(Mirror) 2,Steel,1,0.0150,0.0150,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+back-bottom-bar,6063-T5,1,0.1102,0.1102,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+back-left-bar,6063-T5,1,0.0579,0.0579,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+back-left-bearing bar,6063-T5,1,0.0381,0.0381,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+back-right-bar,6063-T5,1,0.0579,0.0579,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+back-right-bearing-bar,6063-T5,1,0.0381,0.0381,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+back-top-bar,6063-T5,1,0.1102,0.1102,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+balls,Steel,1,0.0130,0.0130,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+balls (1),Steel,1,0.0130,0.0130,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+base-plate-2mm,Aluminum 5052 H32,1,0.7124,0.7124,2680.0 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,167000.0 Kilopascal,231000.0 Kilopascal
+bogie,6063-T5,1,0.3834,0.3834,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+bogie(Mirror),6063-T5,1,0.3835,0.3835,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+bogie-corner-bracket,Steel,1,0.0540,0.0540,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+bogie-corner-bracket(Mirror),Steel,1,0.0542,0.0542,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+bogie-link,Steel,1,0.2632,0.2632,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+bogie-link(Mirror),Steel,1,0.2632,0.2632,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+bogie-rear-leg,6063-T5,1,0.2334,0.2334,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+bogie-rear-leg(Mirror),6063-T5,1,0.2334,0.2334,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+clamp-rocker,Steel,1,0.0355,0.0355,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+clamp-rocker(Mirror),Steel,1,0.0355,0.0355,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+clamp-rocker-top,Steel,1,0.0636,0.0636,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+clamp-rocker-top(Mirror),Steel,1,0.0638,0.0638,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+diff pipe,Steel,1,0.0625,0.0625,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+diff pipe(Mirror),Steel,1,0.0625,0.0625,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+diff-chassis-fixture,Steel,1,0.2459,0.2459,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+diff-housing,Steel,1,0.1876,0.1876,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+diff-housing-spacer,Aluminum 6061,1,0.0193,0.0193,2700.0 KilogramPerCubicMeter,68900000.0 Kilopascal,0.33 Unitless,275000.0 Kilopascal,310000.0 Kilopascal
+front-bottom-bar,6063-T5,1,0.1102,0.1102,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+front-left-bar,6063-T5,1,0.0578,0.0578,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+front-left-bearing-bar,6063-T5,1,0.0381,0.0381,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+front-motor,Gearmotor 37mm 177g (equivalent density),1,0.1770,0.1770,3489.7049283149313 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+front-motor(Mirror),Gearmotor 37mm 177g (equivalent density),1,0.1770,0.1770,3489.7049283149313 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+front-right-bar,6063-T5,1,0.0578,0.0578,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+front-right-bearing-bar,6063-T5,1,0.0381,0.0381,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+front-top-bar,6063-T5,1,0.1102,0.1102,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+front-wheel,ABS Plastic,1,0.2125,0.2125,1060.0 KilogramPerCubicMeter,2240000.0 Kilopascal,0.38 Unitless,20000.0 Kilopascal,29600.0 Kilopascal
+front-wheel(Mirror),ABS Plastic,1,0.2125,0.2125,1060.0 KilogramPerCubicMeter,2240000.0 Kilopascal,0.38 Unitless,20000.0 Kilopascal,29600.0 Kilopascal
+housing,Steel,1,0.5358,0.5358,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+housing (1),Steel,1,0.5358,0.5358,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+housing cover,Steel,1,0.3242,0.3242,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+inner body,Steel,1,0.0209,0.0209,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+inner body (1),Steel,1,0.0209,0.0209,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+left-bottom-bar,6063-T5,1,0.2163,0.2163,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+left-rocker-pivot-extension,6063-T5,1,0.0053,0.0053,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+left-top-bar,6063-T5,1,0.2163,0.2163,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+mid-motor,Gearmotor 37mm 177g (equivalent density),1,0.1770,0.1770,3489.7049283149313 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+mid-motor(Mirror),Gearmotor 37mm 177g (equivalent density),1,0.1770,0.1770,3489.7049283149313 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+mid-wheel,ABS Plastic,1,0.2125,0.2125,1060.0 KilogramPerCubicMeter,2240000.0 Kilopascal,0.38 Unitless,20000.0 Kilopascal,29600.0 Kilopascal
+mid-wheel(Mirror),ABS Plastic,1,0.2125,0.2125,1060.0 KilogramPerCubicMeter,2240000.0 Kilopascal,0.38 Unitless,20000.0 Kilopascal,29600.0 Kilopascal
+motor-bracket,Steel,3,0.0270,0.0809,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+motor-bracket(Mirror),Steel,3,0.0270,0.0809,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+outer body,Steel,1,0.0416,0.0416,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+outer body (1),Steel,1,0.0416,0.0416,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+rear-motor,Gearmotor 37mm 177g (equivalent density),1,0.1770,0.1770,3489.7049283149313 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+rear-motor(Mirror),Gearmotor 37mm 177g (equivalent density),1,0.1770,0.1770,3489.7049283149313 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+rear-wheel,ABS Plastic,1,0.2125,0.2125,1060.0 KilogramPerCubicMeter,2240000.0 Kilopascal,0.38 Unitless,20000.0 Kilopascal,29600.0 Kilopascal
+rear-wheel(Mirror),ABS Plastic,1,0.2125,0.2125,1060.0 KilogramPerCubicMeter,2240000.0 Kilopascal,0.38 Unitless,20000.0 Kilopascal,29600.0 Kilopascal
+right-bottom-bar,6063-T5,1,0.2163,0.2163,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+right-rocker-pivot-extension,6063-T5,1,0.0032,0.0032,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+right-top-bar,6063-T5,1,0.2163,0.2163,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+rocker,6063-T5,1,0.4439,0.4439,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+rocker(Mirror),6063-T5,1,0.4441,0.4441,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+rocker-link,6063-T5,1,0.1837,0.1837,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+rocker-link(Mirror),6063-T5,1,0.1837,0.1837,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal
+straight bevel gear_ai_Inch - Straight bevel gear 10DP 40GT 20PT 20PA 0.5FW ---40O1.5H2.5MD0.75R1,Steel,1,0.5410,0.5410,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+straight bevel pinion_ai_Inch - Straight bevel pinion 10DP20PT 40GT 20PA 0.5FW ---20O1.2H2.8MD0.75N,Steel,2,0.1940,0.3880,7850.0 KilogramPerCubicMeter,210000000.0 Kilopascal,0.3 Unitless,207000.0 Kilopascal,345000.0 Kilopascal
+wheel-hub-6mm-clamp,6063-T5,6,0.0084,0.0505,2699.9999999999995 KilogramPerCubicMeter,69000000.0 Kilopascal,0.33 Unitless,145000.0 Kilopascal,185000.0 Kilopascal

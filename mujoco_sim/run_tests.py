@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Run the lunar test campaign and build the report.
+
+    python3 run_tests.py                 # everything (about 15-40 min, CPU)
+    python3 run_tests.py --quick         # reduced sweep, a few minutes
+    python3 run_tests.py obstacle slope  # only some campaigns
+    python3 run_tests.py --no-images     # skip PNG snapshots (no OpenGL needed)
+    python3 run_tests.py --report-only   # rebuild the report from saved results
+"""
+import argparse
+import time
+
+import config as C
+import tests
+import report
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("campaigns", nargs="*", default=["obstacle", "slope", "traverse", "drill"],
+                    choices=["obstacle", "slope", "traverse", "drill"])
+    ap.add_argument("--quick", action="store_true", help="fewer heights/angles/seeds")
+    ap.add_argument("--no-images", action="store_true", help="skip rendered snapshots")
+    ap.add_argument("--no-sensitivity", action="store_true", help="skip the loose-regolith reruns")
+    ap.add_argument("--report-only", action="store_true")
+    a = ap.parse_args()
+    snap = not a.no_images
+    t0 = time.time()
+
+    if not a.report_only:
+        C.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+        if "obstacle" in a.campaigns:
+            print("== Obstacle climbing")
+            hs = (0.06, 0.10, 0.14) if a.quick else (0.04, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16)
+            rows = tests.run_obstacles(hs, snapshots=snap)
+            if not a.no_sensitivity:
+                print("   loose regolith (sensitivity)")
+                rows += tests.run_obstacles((0.10,), friction=C.FRICTION_LOOSE, snapshots=False, tag="_loose")
+            tests.save("obstacle", rows)
+        if "slope" in a.campaigns:
+            print("== Slopes")
+            angs = (0, 15, 30) if a.quick else (0, 5, 10, 15, 20, 25, 30, 35)
+            rows = tests.run_slopes(angs, snapshots=snap)
+            if not a.no_sensitivity:
+                print("   loose regolith (sensitivity)")
+                rows += tests.run_slopes((30,), headings=("up",), friction=C.FRICTION_LOOSE, snapshots=False, tag="_loose")
+            tests.save("slope", rows)
+        if "traverse" in a.campaigns:
+            print("== Crater-field traverse")
+            seeds = (1,) if a.quick else (1, 2, 3)
+            tests.save("traverse", tests.run_traverse(seeds=seeds, snapshots=snap))
+        if "drill" in a.campaigns:
+            print("== Drilling stability")
+            angs = (0, 15, 30) if a.quick else (0, 5, 10, 15, 20, 25, 30)
+            tests.save("drill", tests.run_drill(angs, snapshots=snap))
+
+    report.write()
+    print(f"done in {(time.time() - t0) / 60:.1f} min")
+
+
+if __name__ == "__main__":
+    main()
