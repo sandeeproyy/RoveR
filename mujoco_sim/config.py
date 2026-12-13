@@ -54,6 +54,9 @@ WHEEL_KV = 6.0                    # N*m per rad/s, speed-loop gain (implicit, st
 BRAKE_TORQUE = 2 * 3.9            # N*m a parked, non-back-drivable gearbox holds  ASSUMPTION
 PARK_KP = 60.0                    # N*m/rad, parked position hold
 DRIVE_SPEED = 0.15                # m/s, default test speed (max 0.32)
+DRIVE_ACCEL = 0.25                # m/s^2, speed ramp of the wheel controller
+NOSLIP_ITERATIONS = 5             # hard friction (no creep near the friction limit)
+SMOOTH_S = 0.2                    # s, moving average for wheel loads / torques in the metrics
 
 # ---------------------------------------------------------------- suspension
 ROCKER_LIMIT = 0.139626           # +/- 8 deg (dome nut clearance)

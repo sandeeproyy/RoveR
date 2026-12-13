@@ -52,7 +52,8 @@ def _header(gravity=(0, 0, -C.G_MOON)):
     return f"""<mujoco model="lunar_rover">
   <compiler angle="radian" meshdir="{C.MESH_DIR.as_posix()}" autolimits="true" inertiafromgeom="false"/>
   <option timestep="{C.TIMESTEP}" gravity="{gravity[0]:.5f} {gravity[1]:.5f} {gravity[2]:.5f}"
-          integrator="implicitfast" cone="elliptic" impratio="10" density="0" viscosity="0">
+          integrator="implicitfast" cone="elliptic" impratio="10" noslip_iterations="{C.NOSLIP_ITERATIONS}"
+          density="0" viscosity="0">
     <flag energy="enable"/>
   </option>
   <size memory="200M"/>

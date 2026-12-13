@@ -59,6 +59,7 @@ class RoverSim:
         self.drill_site = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, "drill_axis")
         self.total_mass = float(np.sum(m.body_mass))
         self.w_ref = np.zeros(6)
+        self.w_cmd = np.zeros(6)
         self.parked = False
         self.park_q = np.zeros(6)
         self.energy = 0.0
@@ -82,6 +83,7 @@ class RoverSim:
         d.qpos[3:7] = W.mat2quat(R)
         mujoco.mj_forward(m, d)
         self.energy = 0.0
+        self.w_cmd = np.zeros(6)
         self.log.clear()
         self.qpos_hist.clear()
         self._next_ctrl = 0.0
@@ -114,6 +116,7 @@ class RoverSim:
     def unpark(self):
         m = self.m
         self.parked = False
+        self.w_cmd = np.zeros(6)
         for a in self.act:
             m.actuator_gainprm[a, 0] = C.WHEEL_KV
             m.actuator_biasprm[a, :3] = [0.0, 0.0, -C.WHEEL_KV]
@@ -124,11 +127,13 @@ class RoverSim:
         if self.parked:
             return
         ts, w0 = C.MOTOR_STALL_TORQUE, C.MOTOR_NO_LOAD_SPEED
+        dw = C.DRIVE_ACCEL / C.WHEEL_RADIUS * C.CONTROL_DT          # speed ramp
+        self.w_cmd += np.clip(self.w_ref - self.w_cmd, -dw, dw)
         for i, a in enumerate(self.act):
             w = d.qvel[self.wheel_dof[i]]
             avail = max(0.05, ts * (1.0 - min(abs(w), w0) / w0))
             m.actuator_forcerange[a] = [-ts, avail] if w >= 0 else [-avail, ts]
-            d.ctrl[a] = self.w_ref[i]
+            d.ctrl[a] = self.w_cmd[i]
 
     def _apply_external(self):
         d = self.d

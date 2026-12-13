@@ -25,14 +25,30 @@ def _out(name):
     return p
 
 
-def _summ(sim):
-    """Common statistics from a run log."""
+def _smooth(x, n):
+    """Moving average along the last axis (n samples)."""
+    if n <= 1 or x.shape[-1] < n:
+        return x
+    k = np.ones(n) / n
+    return np.apply_along_axis(lambda v: np.convolve(v, k, mode="valid"), -1, x)
+
+
+def _summ(sim, skip=1.0):
+    """Common statistics from a run log. The first `skip` seconds (start-up)
+    are left out of the peaks, and wheel loads / torques are averaged over
+    config.SMOOTH_S so grouser impacts on rigid ground do not count as lift-off."""
     L = sim.log
     if not L:
         return {}
+    t_all = np.array([r["t"] for r in L])
+    keep = t_all >= t_all[0] + skip
+    if keep.sum() < 10:
+        keep[:] = True
+    L = [r for r, k in zip(L, keep) if k]
     arr = lambda k: np.array([r[k] for r in L])
-    taus = np.vstack([arr(f"tau_{w.replace('wheel_', '')}") for w in RM.WHEELS])
-    Ns = np.vstack([arr(f"N_{w.replace('wheel_', '')}") for w in RM.WHEELS])
+    n = max(1, int(round(C.SMOOTH_S / C.LOG_DT)))
+    taus = _smooth(np.vstack([arr(f"tau_{w.replace('wheel_', '')}") for w in RM.WHEELS]), n)
+    Ns = _smooth(np.vstack([arr(f"N_{w.replace('wheel_', '')}") for w in RM.WHEELS]), n)
     moving = np.abs(arr("v_fwd")) > 0.01
     return dict(
         max_abs_pitch_deg=float(np.max(np.abs(arr("pitch")))),
@@ -44,9 +60,9 @@ def _summ(sim):
         max_bogie_deg=float(np.max(np.abs(np.concatenate([arr("bogie_L"), arr("bogie_R")])))),
         min_wheel_normal_N=float(np.min(Ns)),
         mean_slip=float(np.mean(arr("slip")[moving])) if moving.any() else 0.0,
-        energy_Wh=float(arr("energy_Wh")[-1]),
-        peak_power_W=float(np.max(arr("power_W"))),
-        duration_s=float(arr("t")[-1]),
+        energy_Wh=float(sim.log[-1]["energy_Wh"]),
+        peak_power_W=float(np.max(_smooth(arr("power_W")[None, :], n))),
+        duration_s=float(sim.log[-1]["t"]),
     )
 
 
@@ -97,7 +113,7 @@ def run_obstacles(heights=(0.04, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16), kinds=("st
             name = f"{kind}_{int(round(h * 1000))}mm{tag}"
             sim.save_csv(out / f"{name}.csv")
             row = dict(kind=kind, height_mm=round(h * 1000), friction=friction, result=state["result"],
-                       stuck_at_x=round(state["best"], 3), **_summ(sim))
+                       stuck_at_x=round(state["best"], 3), **_summ(sim, skip=2.5))
             if snapshots and abs(h - 0.10) < 1e-6:
                 row["image"] = _snapshot(sim, out / f"{name}.png")
             rows.append(row)
@@ -247,7 +263,7 @@ def run_drill(angles=(0, 5, 10, 15, 20, 25, 30), headings=("up", "down", "cross"
             sim.step(2.0)
             p0 = sim.d.xpos[sim.base].copy()
             t0 = sim.d.time
-            state = dict(F=0.0, lift_F=None, slide_F=None, tip_F=None, lift_wheel=None)
+            state = dict(F=0.0, lift_F=None, slide_F=None, tip_F=None, lift_wheel=None, hist=[])
 
             def force(s):
                 t = s.d.time - t0
@@ -262,7 +278,10 @@ def run_drill(angles=(0, 5, 10, 15, 20, 25, 30), headings=("up", "down", "cross"
             def cb(s):
                 F = state["F"]
                 fn, _ = s.wheel_contact_forces()
-                if state["lift_F"] is None and np.min(fn) < 0.05 and F > 0.1:
+                state["hist"].append(fn)
+                state["hist"][:] = state["hist"][-20:]                 # 0.2 s at 100 Hz
+                fn = np.mean(state["hist"], axis=0)
+                if state["lift_F"] is None and np.min(fn) < 0.05 and F > 0.1 and len(state["hist"]) == 20:
                     state["lift_F"] = F
                     state["lift_wheel"] = RM.WHEELS[int(np.argmin(fn))].replace("wheel_", "")
                 disp = s.d.xpos[s.base] - p0
@@ -275,7 +294,7 @@ def run_drill(angles=(0, 5, 10, 15, 20, 25, 30), headings=("up", "down", "cross"
                 return False
 
             sim.step(ramp_s + 3.0, cb)
-            S = _summ(sim)
+            S = _summ(sim, skip=2.0)
             name = f"{hd}_{a:02d}deg"
             sim.save_csv(out / f"{name}.csv")
             lunar_weight = sim.total_mass * C.G_MOON

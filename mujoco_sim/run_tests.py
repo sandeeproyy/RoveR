@@ -36,7 +36,7 @@ def main():
         C.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
         if "obstacle" in a.campaigns:
             print("== Obstacle climbing")
-            hs = (0.06, 0.10, 0.14) if a.quick else (0.04, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16)
+            hs = (0.04, 0.06, 0.10, 0.14) if a.quick else (0.04, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16)
             rows = tests.run_obstacles(hs, snapshots=snap)
             if not a.no_sensitivity:
                 print("   loose regolith (sensitivity)")
