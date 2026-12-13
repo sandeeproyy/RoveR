@@ -17,13 +17,18 @@ import report
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("campaigns", nargs="*", default=["obstacle", "slope", "traverse", "drill"],
-                    choices=["obstacle", "slope", "traverse", "drill"])
+    ap.add_argument("campaigns", nargs="*", metavar="campaign",
+                    help="obstacle | slope | traverse | drill (default: all)")
     ap.add_argument("--quick", action="store_true", help="fewer heights/angles/seeds")
     ap.add_argument("--no-images", action="store_true", help="skip rendered snapshots")
     ap.add_argument("--no-sensitivity", action="store_true", help="skip the loose-regolith reruns")
     ap.add_argument("--report-only", action="store_true")
     a = ap.parse_args()
+    allc = ["obstacle", "slope", "traverse", "drill"]
+    bad = [c for c in a.campaigns if c not in allc]
+    if bad:
+        ap.error(f"unknown campaign(s) {bad}; choose from {allc}")
+    a.campaigns = a.campaigns or allc
     snap = not a.no_images
     t0 = time.time()
 
