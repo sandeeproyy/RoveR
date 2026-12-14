@@ -67,10 +67,10 @@ def main():
     sim = RoverSim("block", height=0.06, x0=0.6)
     sim.settle(1.0)
     sim.drive(C.DRIVE_SPEED)
-    sim.step(5.0)
+    sim.step(9.0)                     # long enough for the front-left wheel to climb the 60 mm block
     rl = np.array([r["rocker_L"] for r in sim.log])
     rr = np.array([r["rocker_R"] for r in sim.log])
-    check("differential: left rocker = -right rocker", np.max(np.abs(rl + rr)) < 0.3 and np.max(np.abs(rl)) > 0.5,
+    check("differential: left rocker = -right rocker", np.max(np.abs(rl + rr)) < 0.3 and np.max(np.abs(rl)) > 1.0,
           f"max rocker {np.max(np.abs(rl)):.2f} deg, max mismatch {np.max(np.abs(rl + rr)):.3f} deg")
 
     sim = RoverSim("terrain", kind="mare", seed=1)
