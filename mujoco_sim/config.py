@@ -82,10 +82,11 @@ EQ_SOLREF = (0.005, 1.0)          # differential coupling stiffness
 # the CAD yet: battery and electronics/wiring. They are added as lumped masses
 # fixed to the chassis.  ASSUMPTION (change here when they are modelled).
 # name, mass kg, (x, y, z) m, box half-sizes for inertia + drawing
-PAYLOADS = [
-    ("battery", 1.50, (-0.150, 0.0, 0.215), (0.07, 0.05, 0.03)),          # 3S Li-ion pack behind the mid axle
-    ("electronics_misc", 0.50, (0.000, 0.0, 0.230), (0.06, 0.06, 0.02)),  # drivers, controller, wiring
+PAYLOADS = [   # positions as modelled in Fusion since 2026-12-14 (battery-pack-3S, electronics-box)
+    ("battery", 1.50, (-0.134, 0.0, 0.219), (0.070, 0.050, 0.030)),        # 140x100x60 mm on the base plate
+    ("electronics_misc", 0.50, (-0.134, 0.0, 0.267), (0.055, 0.040, 0.015)),  # 110x80x30 mm above the battery
 ]
+CHUTE_AWAY = -0.872665            # rad, chute tilted away (CAD joint "chute-tilt" limit -50 deg)
 
 # Drill: auger axis position (auger-25mm in the CAD: x 320, y 0 mm) and loads (analysis/drill_sampler_design.md)
 DRILL_AXIS_XY = (0.320, 0.0)
