@@ -1,34 +1,50 @@
 # Lunar rover simulation model
 
-Exported from Fusion `ROVER_MASTER_REV00` v21 (chassis v38) on 2026-12-13. `base_link` now includes the 2 mm 5052-H32 base plate (712 g) and the 6061 differential-housing spacer (19 g).
+Exported from Fusion `ROVER_MASTER_REV00` on 2026-12-14 by a read-only script (the master was not modified or saved). Every **visible** solid of the assembly is included, assigned to the link it moves with (the as-built rigid groups), with Fusion's mass properties for the materials assigned in the CAD.
 
 | File | What it is |
 |---|---|
-| `lunar_rover.urdf` | 12 links, 11 joints, masses and inertias from the CAD materials |
-| `meshes/*.stl` | One mesh per link, in millimetres, in the link frame |
-| `link_mass_properties.csv` | Mass, centre of mass, joint origin and inertia per link |
+| `lunar_rover.urdf` | 13 links (12 moving + the stowed drill mast, fixed), masses and inertias from the CAD |
+| `meshes/<link>.stl` | All solids of one link, in millimetres, in the link frame |
+| `link_mass_properties.csv` | Mass, centre of mass and inertia (about the CoM) per link |
+| `fusion_export.py` | The Fusion script (run with the Fusion MCP / Scripts and Add-Ins): occurrence → link table, world-coordinate meshes and mass properties |
+| `fusion_export_build_links.py` | Turns that export into one mesh per link in its link frame + `links.json` |
+| `make_urdf.py` | Writes the URDF, meshes and CSV from `links.json` |
 | `import_lunar_rover.m` | MATLAB / Simscape Multibody import script |
+
+Re-export after a CAD change: run `fusion_export.py` in Fusion, then `python3 fusion_export_build_links.py` in the export folder, then `python3 make_urdf.py <export>/links` here and `python3 ../mujoco_sim/make_collision.py`.
 
 The MuJoCo lunar test campaign in [`../mujoco_sim`](../mujoco_sim) builds its model from this URDF.
 
+## Mass breakdown (from the CAD)
+
+| Link | Mass kg | Contents |
+|---|---|---|
+| base_link | 6.168 | 2020/4040 frame, base plate, covers, bearing housings, differential housing, sample store, mast hinge brackets and fold gearmotors, mast rest |
+| drill_mast (fixed) | 3.412 | drill sampler, stowed: posts, MGN12 rails, Tr8 lead screw + NEMA17, carriage, auger 25 mm + gearmotor, transfer chute |
+| rocker_right / left | 1.536 / 1.559 | rocker tubes, front motor + bracket, clamps, bogie link, pivot extension, diff pipe and pinion, bearings |
+| bogie_right / left | 1.272 / 1.269 | bogie tubes, mid and rear motors + brackets, bearings |
+| diff_gear | 0.541 | 40T bevel gear |
+| wheel_* (6) | 0.142 each | wheel-lunar-v2 (133.8 g, material in CAD: PA12-CF) + drive hub 8.6 g |
+| **Total** | **16.61** | CoG (74.2, −1.8, 259.1) mm |
+
+The MuJoCo model adds the battery (1.5 kg) and electronics/wiring (0.5 kg), which are not in the CAD yet: 18.61 kg, CoG x 54.1 mm.
+
+Left out of the export: `bearing-61805:2` (floating 580 mm in front of the rover, x 580 / y −410 mm: it is misplaced in the assembly) and all hidden occurrences (the old `*-wheel(Mirror)` wheels and spare motor brackets).
+
 ## Model conventions
 - Units: metres, kilograms, radians. Frames: X forward, Y left, Z up. Ground at Z = 0.
-- The CAD pose is the joint zero pose: rockers level, bogies at their flat-ground rest angle.
-- Total mass 11.82 kg; CoG at (4.2, -0.7, 181.8) mm. Underside of the base plate is 180 mm above the ground. Wheel track 448 mm (wheels moved out 9.52 mm for the clamping hubs).
+- The CAD pose is the joint zero pose: rockers level, bogies at their rest angle in the CAD (−0.9°).
+- Link frames sit on the joint axes: rocker pivots (10.7, ∓134.2 / +124.9, 242.1) mm, bogie pivots (−155.4, −144.0 / +198.1, 151.6) mm, wheel axles x = 299.1 / −4.0 / −299.3 mm, z = 51.5 mm. Wheel tread centres are 236.5 mm either side of the centre line (track 473 mm).
 
 ## Joints
-Rocker travel is limited to ±8°: beyond about 9° the inboard bogie-pivot dome nut hits the bottom frame bar. ±8° still covers a 100 mm step under one front wheel (about 6.4° rocker-to-body with the differential).
-
 | Joint | Type | Limits | Notes |
 |---|---|---|---|
 | rocker_right_joint | revolute about +Y | ±8° | the one independent suspension DOF |
-| rocker_left_joint | revolute about +Y | ±8° | mimic: -1 × rocker_right (bevel differential) |
-| diff_gear_joint | revolute about -Z | ±4° | mimic: 0.5 × rocker_right (40T gear, 20T pinions) |
-| bogie_right/left_joint | revolute about +Y | -24.1° / +30.9° | from CAD limits -25° / +30° minus the -0.9° rest angle |
-| wheel_*_joint (6) | continuous about +Y | — | effort 3.9 N·m (stall), velocity 6.28 rad/s (60 rpm), 37 mm gearmotor 60 rpm version; rated torque about 1.0 N·m |
+| rocker_left_joint | revolute about +Y | ±8° | mimic: −1 × rocker_right (bevel differential) |
+| diff_gear_joint | revolute about −Z | ±4° | mimic: 0.5 × rocker_right (40T gear, 20T pinions) |
+| drill_mast_joint | fixed | — | mast stowed (the fold joint in the CAD at 0°) |
+| bogie_right/left_joint | revolute about +Y | −24.1° / +30.9° | |
+| wheel_*_joint (6) | continuous about +Y | — | effort 3.9 N·m (stall), 6.28 rad/s (60 rpm) |
 
-Each wheel link includes its clamping hub. Wheel collisions are cylinders (r = 51.55 mm, w = 46 mm) for stable contact; all other links collide with their meshes.
-
-## Assumptions to confirm
-- Wheels: ABS (printed) 0.212 kg + 6061 clamping hub 8.4 g. Frame bars: 6063-T5. Base plate: 5052-H32, 2 mm. Motors: 177 g each (datasheet).
-- Electronics, batteries, auger and sample collector are **not** in the model yet: re-export after Phase 5.
+Wheel collisions in the URDF are cylinders (r = 51.5 mm, w = 70 mm). The MuJoCo model collides with convex pieces cut from the CAD meshes instead (`../mujoco_sim/make_collision.py`), including each of the 24 grousers.

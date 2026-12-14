@@ -15,6 +15,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 import config as C  # noqa: E402
+import rover_model as RM  # noqa: E402
 
 R = C.RESULTS_DIR
 FIG = R / "figures"
@@ -342,9 +343,10 @@ ASSUMPTIONS = [
     f"regolith is represented by a friction coefficient of {C.FRICTION_REGOLITH} (loose case {C.FRICTION_LOOSE}), rock/step {C.FRICTION_ROCK}.",
     "Rover geometry, link masses and inertias from the Fusion export (cad_model/lunar_rover.urdf). The bevel "
     "differential is an exact constraint (left rocker = −right rocker).",
-    "Wheels: wheel-lunar-v2 (PETG, 70 mm tread, 24 grousers 7 mm tall), built from the Fusion dimensions. "
-    "Drill sampler (3.71 kg, stowed), battery (1.5 kg behind the mid axle) and electronics added as lumped "
-    f"masses: total {C.DESIGN_MASS} kg, CoG x = {1000 * C.DESIGN_XCG:.1f} mm (design case).",
+    "The model is the Fusion assembly ROVER_MASTER_REV00 as built: every visible solid is exported in the link "
+    "frame of the part it moves with (rigid groups), with Fusion's mass properties for the assigned materials "
+    "(wheels wheel-lunar-v2, drill sampler stowed). Battery (1.5 kg) and electronics/wiring (0.5 kg), not yet in "
+    "the CAD, are lumped masses on the chassis: total {:.2f} kg.".format(RM.total_mass_and_cog()[0]),
     f"Drive motors: 60 rpm 37 mm gearmotors, stall {C.MOTOR_STALL_TORQUE} N·m, linear torque–speed curve, "
     f"current model with {C.MOTOR_STALL_CURRENT} A stall (assumed). Contact shapes are convex pieces of the CAD meshes.",
     "Not simulated: thermal environment, dust, soil cutting by the auger, communication delay, battery voltage sag.",

@@ -30,8 +30,9 @@ def main():
     check("mesh folder found", C.MESH_DIR.exists(), str(C.MESH_DIR))
 
     M, cog, _ = RM.total_mass_and_cog()
-    check("design mass (hand sum)", abs(M - C.DESIGN_MASS) < 0.05, f"{M:.2f} kg vs {C.DESIGN_MASS}")
-    check("design CoG x (hand sum)", abs(cog[0] - C.DESIGN_XCG) < 0.003, f"{1000 * cog[0]:.1f} mm vs {1000 * C.DESIGN_XCG:.1f}")
+    links, _ = RM.parse_urdf()
+    m_cad = sum(L["mass"] for L in links.values())
+    check("CAD mass (URDF = Fusion export)", abs(m_cad - 16.61) < 0.05, f"{m_cad:.2f} kg + payloads {M - m_cad:.2f} kg = {M:.2f} kg")
     print(f"       CoG = ({1000 * cog[0]:.1f}, {1000 * cog[1]:.1f}, {1000 * cog[2]:.1f}) mm")
 
     from sim import RoverSim
@@ -39,14 +40,14 @@ def main():
     sim = RoverSim("flat")
     meshes = "with CAD meshes" if "mesh=" in sim.info["xml"] else "simple shapes (mesh load failed)"
     check("model compiles", True, f"{time.time() - t0:.1f} s, {meshes}, {sim.m.ngeom} geoms, {sim.m.nv} dof")
-    check("MuJoCo total mass", abs(sim.total_mass - C.DESIGN_MASS) < 0.05, f"{sim.total_mass:.2f} kg")
+    check("MuJoCo total mass = hand sum", abs(sim.total_mass - M) < 0.02, f"{sim.total_mass:.2f} kg")
 
     sim.settle(3.0)
     fn, _ = sim.wheel_contact_forces()
     W = sim.total_mass * C.G_MOON
     check("all six wheels on the ground", np.all(fn > 0.3), np.array2string(fn, precision=2))
     check("wheel loads add up to lunar weight", abs(fn.sum() - W) / W < 0.03, f"{fn.sum():.2f} N vs {W:.2f} N")
-    hand = np.array([41.5, 23.1, 24.3]) * C.G_MOON / C.G_EARTH        # front, mid, rear per wheel
+    hand = RM.hand_wheel_loads()                                       # front, mid, rear per wheel
     sim_side = (fn[:3] + fn[3:]) / 2
     err = np.max(np.abs(sim_side - hand) / hand)
     check("wheel loads vs hand calculation (+/-25 %)", err < 0.25,

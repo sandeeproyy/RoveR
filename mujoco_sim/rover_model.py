@@ -4,10 +4,9 @@ The URDF is read at run time, so a re-export from Fusion is picked up
 automatically. What this adds on top of the URDF:
   * the bevel differential as equality constraints (left rocker = -right,
     gear = 0.5 x right), which MuJoCo enforces exactly;
-  * simple collision shapes (wheel rim + grousers, capsules for the
-    rocker/bogie arms, a box for the chassis belly) - the CAD meshes are
-    used for drawing only;
-  * the drill, battery and electronics as lumped masses (config.PAYLOADS);
+  * contact shapes: convex pieces cut from the CAD meshes (collision/hulls.json,
+    make_collision.py), or simple primitives if that file is missing;
+  * battery and electronics (not in the CAD yet) as lumped masses (config.PAYLOADS);
   * one torque-limited speed-controlled actuator per wheel.
 """
 import json
@@ -57,7 +56,7 @@ def parse_urdf(path=URDF_PATH):
             parent=jn.find("parent").get("link"),
             child=jn.find("child").get("link"),
             origin=_f(jn.find("origin").get("xyz")),
-            axis=_f(jn.find("axis").get("xyz")),
+            axis=_f(jn.find("axis").get("xyz")) if jn.find("axis") is not None else [0, 0, 1],
             lower=float(lim.get("lower")) if lim is not None and lim.get("lower") else None,
             upper=float(lim.get("upper")) if lim is not None and lim.get("upper") else None,
             mimic=(mim.get("joint"), float(mim.get("multiplier", 1)), float(mim.get("offset", 0)))
@@ -78,26 +77,8 @@ def link_origins(joints):
 
 
 def payloads(links=None, joints=None):
-    """config.PAYLOADS with the 'None' entry solved so the rover totals
-    DESIGN_MASS with its CoG at x = DESIGN_XCG."""
-    if links is None:
-        links, joints = parse_urdf()
-    org = link_origins(joints)
-    M = sum(L["mass"] for L in links.values())
-    Sx = sum(L["mass"] * (org[n][0] + L["com"][0]) for n, L in links.items())
-    fixed = [p for p in C.PAYLOADS if p[1] is not None]
-    M += sum(p[1] for p in fixed)
-    Sx += sum(p[1] * p[2][0] for p in fixed)
-    out = []
-    for name, m, pos, hs in C.PAYLOADS:
-        if m is None:
-            m = C.DESIGN_MASS - M
-            x = (C.DESIGN_MASS * C.DESIGN_XCG - Sx) / m
-            if m <= 0:
-                raise ValueError("links + payloads already exceed DESIGN_MASS")
-            pos = (x, pos[1], pos[2])
-        out.append((name, m, pos, hs))
-    return out
+    """Lumped masses not modelled in the CAD (config.PAYLOADS)."""
+    return list(C.PAYLOADS)
 
 
 # ------------------------------------------------------------------ collisions
@@ -175,6 +156,7 @@ def rover_parts(use_meshes=True):
     assets.append('<material name="frame" rgba="0.72 0.74 0.78 1"/>')
     assets.append('<material name="wheelmat" rgba="0.15 0.15 0.16 1"/>')
     assets.append('<material name="payload" rgba="0.80 0.50 0.15 1"/>')
+    assets.append('<material name="drillmat" rgba="0.55 0.60 0.70 1"/>')
 
     defaults = f"""
     <default class="rover">
@@ -198,6 +180,8 @@ def rover_parts(use_meshes=True):
         s = [f'{indent}<body name="{link}" pos="{_fmt(pos)}"{cc}>']
         if joint is None:
             s.append(f'{indent}  <freejoint name="root"/>')
+        elif joint[1]["type"] == "fixed":
+            pass
         else:
             jn, j = joint
             ax = _fmt(j["axis"])
@@ -217,7 +201,7 @@ def rover_parts(use_meshes=True):
         s.append(f'{indent}  <inertial pos="{_fmt(L["com"])}" mass="{L["mass"]:.5f}" '
                  f'fullinertia="{_fmt(L["inertia"])}"/>')
         if use_meshes and L["mesh"]:
-            mat = "wheelmat" if link.startswith("wheel") else "frame"
+            mat = {"wheel": "wheelmat", "drill": "drillmat"}.get(link.split("_")[0], "frame")
             s.append(f'{indent}  <geom class="vis" type="mesh" mesh="m_{link}" pos="{_fmt(L["mesh_origin"])}" material="{mat}"/>')
         # collision shapes: CAD-derived convex pieces if available, else primitives
         if hulls and link in hulls:
@@ -242,15 +226,7 @@ def rover_parts(use_meshes=True):
                 iz = m / 3 * (hs[0] ** 2 + hs[1] ** 2)
                 s.append(f'{indent}  <body name="{name}" pos="{_fmt(p)}">')
                 s.append(f'{indent}    <inertial pos="0 0 0" mass="{m}" diaginertia="{ix:.6g} {iy:.6g} {iz:.6g}"/>')
-                if name.startswith("drill"):
-                    # simple drill mast: two 20x20 posts, carriage, auger (drawing only)
-                    zb = 0.30 - p[2]                     # chassis top relative to the drill CoG
-                    s.append(f'{indent}    <geom class="vis" type="box" size="0.01 0.01 0.16" pos="0.0 0.045 {zb + 0.16:.3f}" material="frame"/>')
-                    s.append(f'{indent}    <geom class="vis" type="box" size="0.01 0.01 0.16" pos="0.0 -0.045 {zb + 0.16:.3f}" material="frame"/>')
-                    s.append(f'{indent}    <geom class="vis" type="box" size="0.03 0.06 0.025" pos="0.02 0 {zb + 0.22:.3f}" material="payload"/>')
-                    s.append(f'{indent}    <geom class="vis" type="cylinder" size="0.0125 0.12" pos="{C.DRILL_AXIS_XY[0] - p[0]:.3f} 0 {zb + 0.10:.3f}" rgba="0.6 0.6 0.62 1"/>')
-                else:
-                    s.append(f'{indent}    <geom class="vis" type="box" size="{_fmt(hs)}" material="payload" group="3"/>')
+                s.append(f'{indent}    <geom class="vis" type="box" size="{_fmt(hs)}" material="payload" group="3"/>')
                 s.append(f'{indent}  </body>')
             s.append(f'{indent}  <site name="drill_axis" pos="{C.DRILL_AXIS_XY[0]} {C.DRILL_AXIS_XY[1]} 0.30" size="0.01" rgba="1 0 0 1"/>')
             s.append(f'{indent}  <site name="imu" pos="0.018 0 0.235" size="0.01"/>')
@@ -311,3 +287,22 @@ def total_mass_and_cog():
         M += m
         S += m * np.array(p)
     return M, S / M, origin
+
+
+def hand_wheel_loads(g=C.G_MOON):
+    """Static wheel loads on flat ground (N per wheel: front, mid, rear),
+    from the rover mass, CoG and the as-built geometry. Per side (the rover is
+    symmetric): vertical balance, pitch balance of the whole rover, and moment
+    balance of the free bogie (incl. the weight of the bogie and its wheels)."""
+    links, joints = parse_urdf()
+    org = link_origins(joints)
+    M, cog, _ = total_mass_and_cog()
+    xf, xm, xr = (org[f"wheel_{p}_right"][0] for p in ("front", "mid", "rear"))
+    xb = org["bogie_right"][0]
+    sub = ["bogie_right", "wheel_mid_right", "wheel_rear_right"]
+    mb = sum(links[n]["mass"] for n in sub)
+    xcb = sum(links[n]["mass"] * (org[n][0] + links[n]["com"][0]) for n in sub) / mb
+    W = M * g / 2                                       # per side
+    A = np.array([[1, 1, 1], [xf, xm, xr], [0, xm - xb, -(xb - xr)]])
+    b = np.array([W, W * cog[0], mb * g * (xcb - xb)])
+    return np.linalg.solve(A, b)

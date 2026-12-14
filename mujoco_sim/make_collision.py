@@ -83,16 +83,28 @@ def _ring_wedges(P, n):
 
 
 def wheel_pieces(T):
-    """Grousers (and any other small solid) -> one hull each; round solids
-    (rim, web, boss) -> annular sectors, so the gaps between grousers stay open."""
+    """Grousers -> one hull each; round solids (rim, web, boss) -> annular
+    sectors, so the gaps between the grousers stay open.  The CAD wheel is one
+    solid (rim + web + grousers), so the grousers are first cut off at the rim
+    radius (triangles whose centre lies outside the rim)."""
     out = []
+    r_cut = C.RIM_RADIUS * 1000 + 0.2                                # mm
     for comp in components(T):
-        P = np.unique(np.round(comp.reshape(-1, 3), 4), axis=0)
+        rc = np.hypot(comp[:, :, 0].mean(1), comp[:, :, 2].mean(1))
+        outer = comp[rc > r_cut]
+        inner = comp[rc <= r_cut] if len(outer) else comp
+        for g in (components(outer) if len(outer) else []):
+            hv = hull_vertices(g.reshape(-1, 3))
+            if hv is not None:
+                out.append(hv)
+        if not len(inner):
+            continue
+        P = np.unique(np.round(inner.reshape(-1, 3), 4), axis=0)
         ang = np.degrees(np.arctan2(P[:, 0], P[:, 2])) % 360
         coverage = len(np.unique(np.floor(ang / 5))) / 72.0          # share of 5 deg bins touched
         if coverage > 0.8:
             r = np.hypot(P[:, 0], P[:, 2]).max()
-            out += _ring_wedges(P, 48 if r > 43 else 12)   # rim fine, web / boss coarse
+            out += _ring_wedges(P, 48 if r > 40 else 12)   # rim fine, hub coarse
         else:
             hv = hull_vertices(P)
             if hv is not None:

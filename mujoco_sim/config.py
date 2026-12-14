@@ -34,7 +34,7 @@ SOLREF = (0.010, 1.0)             # contact time constant (s) and damping ratio:
 SOLIMP = (0.9, 0.95, 0.001, 0.5, 2.0)
 
 # ---------------------------------------------------------------- wheels
-# wheel-lunar-v2 (PETG), dimensions measured in Fusion
+# wheel-lunar-v2 as in ROVER_MASTER_REV00 (PA12-CF in the CAD, 133.8 g + 8.6 g hub)
 WHEEL_RADIUS = 0.0515    # to the grouser tips (OD 103 mm)
 RIM_RADIUS = 0.0445      # rim outer radius (rim 3 mm, grousers 7 mm tall)
 WHEEL_HALF_WIDTH = 0.035 # 70 mm tread
@@ -43,7 +43,7 @@ N_GROUSERS = 24
 GROUSER_THICK = 0.003    # 3 mm
 USE_GROUSERS = True      # primitive wheels only: False -> smooth cylinders
 USE_CAD_COLLISION = True # contact shapes built from the CAD meshes (collision/hulls.json, see make_collision.py)
-TRACK = 0.473            # tread centre-to-centre, left to right (v2 wheels)
+TRACK = 0.473            # tread centre-to-centre, left to right (CAD)
 
 # ---------------------------------------------------------------- drive motors
 # 37 mm 12 V metal gearmotor, 60 rpm version (decision 2026-12-13).
@@ -69,23 +69,17 @@ SUSP_DAMPING = 0.5                # N*m*s/rad, rocker and bogie pivots (bearings
 EQ_SOLREF = (0.005, 1.0)          # differential coupling stiffness
 
 # ---------------------------------------------------------------- extra masses
-# The URDF (11.82 kg) has no drill, battery or electronics.  Add them as
-# lumped masses fixed to the chassis so the rover matches the design case:
-# 18.14 kg, CoG x = 56.6 mm (analysis/design_calcs.py).
+# The URDF is the Fusion assembly ROVER_MASTER_REV00 as modelled: 16.61 kg incl.
+# the drill sampler (drill_mast link, 3.41 kg), covers and sample store.  Not in
+# the CAD yet: battery and electronics/wiring. They are added as lumped masses
+# fixed to the chassis.  ASSUMPTION (change here when they are modelled).
 # name, mass kg, (x, y, z) m, box half-sizes for inertia + drawing
 PAYLOADS = [
-    # drill sampler v2 (mast stowed): 3.71 kg, CoG over the front axle
-    ("drill_sampler", 3.71, (0.287, 0.0, 0.498), (0.06, 0.06, 0.15)),
-    # battery behind the mid axle (recommended placement)
-    ("battery", 1.50, (-0.150, 0.0, 0.200), (0.07, 0.05, 0.03)),
-    # electronics, wiring, sample box: mass and x are computed in rover_model so the
-    # rover totals DESIGN_MASS with its CoG at DESIGN_XCG (None = computed)
-    ("electronics_misc", None, (None, 0.0, 0.250), (0.06, 0.06, 0.03)),
+    ("battery", 1.50, (-0.150, 0.0, 0.215), (0.07, 0.05, 0.03)),          # 3S Li-ion pack behind the mid axle
+    ("electronics_misc", 0.50, (0.000, 0.0, 0.230), (0.06, 0.06, 0.02)),  # drivers, controller, wiring
 ]
-DESIGN_MASS = 18.14
-DESIGN_XCG = 0.0566
 
-# Drill: auger axis position and loads (analysis/drill_sampler_design.md)
+# Drill: auger axis position (auger-25mm in the CAD: x 320, y 0 mm) and loads (analysis/drill_sampler_design.md)
 DRILL_AXIS_XY = (0.320, 0.0)
 DRILL_THRUST_MAX = 74.0           # N, the Earth-gravity design value
 DRILL_TORQUE_STALL = 1.0          # N*m, 300 rpm auger motor stall
