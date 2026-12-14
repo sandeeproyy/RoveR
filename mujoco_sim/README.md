@@ -52,7 +52,11 @@ Rendered snapshots need OpenGL. On a desktop session this works as is; over SSH 
 
 ## Drive it yourself (Xbox controller or keyboard)
 
-Plug in or pair the Xbox controller before starting (`pygame` from requirements.txt reads it; Windows and Linux use the same button layout).
+Plug in or pair the Xbox controller before starting. On Windows it is read directly through XInput (nothing extra to install); on Linux `pygame` (in requirements.txt) reads it. Same button layout on both. Check it first:
+
+```bash
+python drive.py --test-gamepad     # prints throttle / steer / buttons live, buzzes on each button press
+```
 
 ```bash
 python drive.py                                  # test track: 50 mm block, 80 mm step, 100 mm block, 20/25 deg ramps, rocks

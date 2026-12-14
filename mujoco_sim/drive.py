@@ -9,7 +9,8 @@ or the keyboard. Works on Windows and Linux.
     python drive.py --design improved          # 206 mm wheels (config.DESIGN_CHANGES)
     python drive.py --scene terrain --auto     # follows the A* path by itself
 
-Xbox controller (plug in or pair before starting; needs `pip install pygame`):
+Xbox controller (plug in or pair before starting). Windows: read through XInput, nothing to
+install. Linux: needs `pip install pygame`. Check it first with:  python drive.py --test-gamepad
     Right trigger / Left trigger   drive forward / reverse (analog)
     Left stick                     up/down also drives, left/right steers (skid steer)
     A  park brake on/off      B  stop      X  reset to start      Y  change camera
@@ -45,14 +46,80 @@ WZ_TOP = 1.2                                                 # rad/s at full ste
 DEADZONE = 0.12
 
 
+class XInputPad:
+    """Xbox controller on Windows, read directly through XInput (xinput1_4.dll). No extra
+    packages: this is the same interface Windows games use."""
+    BUTTONS = dict(A=0x1000, B=0x2000, X=0x4000, Y=0x8000, LB=0x0100, RB=0x0200, START=0x0010)
+
+    def __init__(self):
+        import ctypes
+        from ctypes import wintypes as w
+
+        class GP(ctypes.Structure):
+            _fields_ = [("wButtons", w.WORD), ("bLeftTrigger", ctypes.c_ubyte), ("bRightTrigger", ctypes.c_ubyte),
+                        ("sThumbLX", ctypes.c_short), ("sThumbLY", ctypes.c_short),
+                        ("sThumbRX", ctypes.c_short), ("sThumbRY", ctypes.c_short)]
+
+        class ST(ctypes.Structure):
+            _fields_ = [("dwPacketNumber", w.DWORD), ("Gamepad", GP)]
+
+        class VIB(ctypes.Structure):
+            _fields_ = [("wLeftMotorSpeed", w.WORD), ("wRightMotorSpeed", w.WORD)]
+
+        self.ctypes, self.ST, self.VIB = ctypes, ST, VIB
+        self.x = None
+        for dll in ("xinput1_4", "xinput1_3", "xinput9_1_0"):
+            try:
+                self.x = ctypes.windll.LoadLibrary(dll)
+                break
+            except OSError:
+                continue
+        self.slot = None
+        self.rumble_until = 0.0
+        if self.x is not None:
+            for i in range(4):
+                if self.x.XInputGetState(i, ctypes.byref(ST())) == 0:
+                    self.slot = i
+                    break
+        self.ok = self.slot is not None
+        self.name = f"Xbox controller (XInput slot {self.slot})" if self.ok else ""
+
+    def state(self):
+        st = self.ST()
+        if self.x.XInputGetState(self.slot, self.ctypes.byref(st)) != 0:
+            return None
+        if self.rumble_until and time.time() > self.rumble_until:
+            self.x.XInputSetState(self.slot, self.ctypes.byref(self.VIB(0, 0)))
+            self.rumble_until = 0.0
+        g = st.Gamepad
+        down = {n for n, bit in self.BUTTONS.items() if g.wButtons & bit}
+        return (g.bRightTrigger / 255.0, g.bLeftTrigger / 255.0,
+                max(-1.0, g.sThumbLX / 32767.0), max(-1.0, g.sThumbLY / 32767.0), down)
+
+    def rumble(self, strength, ms):
+        v = int(65535 * max(0.0, min(1.0, strength)))
+        self.x.XInputSetState(self.slot, self.ctypes.byref(self.VIB(v, v)))
+        self.rumble_until = time.time() + ms / 1000.0
+
+
 class Gamepad:
-    """Xbox / SDL game controller through pygame. Uses SDL's controller mapping, so the
-    sticks, triggers and buttons are the same on Windows (XInput) and Linux (xpad)."""
+    """Xbox / game controller. Windows: XInput directly (nothing to install). Linux (or a
+    non-Xbox pad on Windows): pygame, using SDL's controller mapping."""
 
     def __init__(self):
         self.ok = False
-        self.pad = None
-        self.joy = None
+        self.pad = self.joy = self.xi = None
+        self._prev = {}
+        if sys.platform.startswith("win"):
+            try:
+                xi = XInputPad()
+                if xi.ok:
+                    self.xi, self.ok = xi, True
+                    print(f"[gamepad] {xi.name} connected")
+                    return
+                print("[gamepad] no Xbox controller on XInput, trying pygame")
+            except Exception as e:  # noqa: BLE001
+                print(f"[gamepad] XInput not usable ({e}), trying pygame")
         try:
             os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
             os.environ.setdefault("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1")   # read it while MuJoCo has focus
@@ -63,7 +130,6 @@ class Gamepad:
         except Exception as e:  # noqa: BLE001
             print(f"[gamepad] pygame not available ({e}); keyboard only.  pip install pygame")
             return
-        self._prev = {}
         self.connect()
 
     def connect(self):
@@ -74,9 +140,8 @@ class Gamepad:
             for i in range(controller.get_count()):
                 if controller.is_controller(i):
                     self.pad = controller.Controller(i)
-                    self.ctl = controller
                     self.ok = True
-                    print(f"[gamepad] {self.pad.name} connected")
+                    print(f"[gamepad] {self.pad.name} connected (pygame)")
                     return
         except Exception:  # noqa: BLE001
             self.pad = None
@@ -84,7 +149,7 @@ class Gamepad:
             self.joy = pg.joystick.Joystick(0)
             self.joy.init()
             self.ok = True
-            print(f"[gamepad] {self.joy.get_name()} connected (raw joystick mapping)")
+            print(f"[gamepad] {self.joy.get_name()} connected (pygame raw joystick mapping)")
         else:
             print("[gamepad] no controller found; keyboard only (plug it in and restart)")
 
@@ -93,23 +158,29 @@ class Gamepad:
         return 0.0 if abs(x) < DEADZONE else math.copysign((abs(x) - DEADZONE) / (1 - DEADZONE), x)
 
     def read(self):
-        """Return (throttle -1..1, steer -1..1 (left +), pressed-button set)."""
+        """Return (throttle -1..1, steer -1..1 (left +), newly pressed buttons)."""
         if not self.ok:
             return 0.0, 0.0, set()
-        pg = self.pg
-        pg.event.pump()
-        if self.pad is not None:
+        if self.xi is not None:
+            s = self.xi.state()
+            if s is None:
+                return 0.0, 0.0, set()
+            rt, lt, lx, ly, down = s
+            ly, lx = self._dz(ly), self._dz(lx)               # XInput: stick up is +
+        elif self.pad is not None:
+            self.pg.event.pump()
             c, p = self.pg, self.pad
             ax = lambda a: p.get_axis(a) / 32767.0  # noqa: E731
             rt = max(0.0, ax(c.CONTROLLER_AXIS_TRIGGERRIGHT))
             lt = max(0.0, ax(c.CONTROLLER_AXIS_TRIGGERLEFT))
-            ly = -self._dz(ax(c.CONTROLLER_AXIS_LEFTY))
+            ly = -self._dz(ax(c.CONTROLLER_AXIS_LEFTY))     # SDL: stick up is -
             lx = self._dz(ax(c.CONTROLLER_AXIS_LEFTX))
             names = dict(A=c.CONTROLLER_BUTTON_A, B=c.CONTROLLER_BUTTON_B, X=c.CONTROLLER_BUTTON_X,
                          Y=c.CONTROLLER_BUTTON_Y, LB=c.CONTROLLER_BUTTON_LEFTSHOULDER,
                          RB=c.CONTROLLER_BUTTON_RIGHTSHOULDER, START=c.CONTROLLER_BUTTON_START)
             down = {n for n, b in names.items() if p.get_button(b)}
         else:
+            self.pg.event.pump()
             j = self.joy
             win = sys.platform.startswith("win")
             n = j.get_numaxes()
@@ -129,12 +200,32 @@ class Gamepad:
 
     def rumble(self, strength, ms=150):
         try:
-            if self.pad is not None:
+            if self.xi is not None:
+                self.xi.rumble(strength, ms)
+            elif self.pad is not None:
                 self.pad.rumble(strength, strength, ms)
             elif self.joy is not None:
                 self.joy.rumble(strength, strength, ms)
         except Exception:  # noqa: BLE001
             pass
+
+
+def test_gamepad(seconds=20):
+    """Print what the controller sends, to check it before driving."""
+    pad = Gamepad()
+    if not pad.ok:
+        print("No controller found. Windows: check it shows in 'Set up USB game controllers' (joy.cpl). "
+              "Linux: check /dev/input/js0 exists.")
+        return
+    print(f"Move the sticks, pull the triggers and press buttons for {seconds} s (Ctrl+C to stop).")
+    t_end = time.time() + seconds
+    while time.time() < t_end:
+        thr, steer, pressed = pad.read()
+        if pressed:
+            pad.rumble(0.5, 120)
+        print(f"throttle {thr:+.2f}  steer {steer:+.2f}  pressed {sorted(pressed) or ''}          ", end="\r")
+        time.sleep(0.05)
+    print()
 
 
 def main():
@@ -149,7 +240,11 @@ def main():
     ap.add_argument("--design", default="as_built", choices=["as_built", "improved"])
     ap.add_argument("--auto", action="store_true", help="terrain: follow the planned path")
     ap.add_argument("--no-gamepad", action="store_true")
+    ap.add_argument("--test-gamepad", action="store_true", help="only show what the controller sends, then exit")
     a = ap.parse_args()
+    if a.test_gamepad:
+        test_gamepad()
+        return
 
     kw = dict(friction=a.friction)
     path = None
