@@ -227,8 +227,12 @@ def rover_parts(use_meshes=True):
                 damp = C.SUSP_DAMPING if jn.startswith(("rocker", "bogie")) else C.JOINT_DAMPING
                 s.append(f'{indent}  <joint name="{jn}" type="hinge" axis="{ax}" limited="true" '
                          f'range="{lo:.6f} {hi:.6f}" damping="{damp}"/>')
-        s.append(f'{indent}  <inertial pos="{_fmt(L["com"])}" mass="{L["mass"]:.5f}" '
-                 f'fullinertia="{_fmt(L["inertia"])}"/>')
+        mass, inertia = L["mass"], L["inertia"]
+        k = getattr(C, "WHEEL_SCALE", 1.0)
+        if link.startswith("wheel") and k != 1.0:       # scaled wheel: mass ~ k^2 (same section), inertia ~ k^4
+            mass, inertia = mass * k ** 2, [v * k ** 4 for v in inertia]
+        s.append(f'{indent}  <inertial pos="{_fmt(L["com"])}" mass="{mass:.5f}" '
+                 f'fullinertia="{_fmt(inertia)}"/>')
         if use_meshes:
             for k, v in enumerate(L["visuals"]):
                 mat = f'mat_{v["material"]}' if v["rgba"] else "frame"
@@ -310,9 +314,11 @@ def total_mass_and_cog():
     origin = link_origins(joints)          # world position of each link frame in the CAD pose
     M = 0.0
     S = np.zeros(3)
+    k2 = getattr(C, "WHEEL_SCALE", 1.0) ** 2
     for ln, L in links.items():
-        M += L["mass"]
-        S += L["mass"] * (origin[ln] + np.array(L["com"]))
+        m = L["mass"] * (k2 if ln.startswith("wheel") else 1.0)
+        M += m
+        S += m * (origin[ln] + np.array(L["com"]))
     for _, m, p, _ in payloads(links, joints):
         M += m
         S += m * np.array(p)

@@ -173,7 +173,9 @@ def run_slopes(angles=(0, 5, 10, 15, 20, 25, 30, 35), headings=("up", "down", "c
             t_drive = S.get("duration_s", 1) - 2.0
             v_avg = dx / max(t_drive, 1e-3)
             if state["result"] == "ok":
-                if dx < 0.2 * distance:
+                if hd == "down" and v_avg > 1.5 * speed:
+                    state["result"] = "slid down"       # the wheels could not hold the commanded speed
+                elif dx < 0.2 * distance:
                     state["result"] = "slid back" if dx < 0 else "stalled"
                 elif not stopped:
                     state["result"] = "slow"

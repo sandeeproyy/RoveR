@@ -6,9 +6,15 @@
     python3 run_tests.py obstacle slope  # only some campaigns
     python3 run_tests.py --no-images     # skip PNG snapshots (no OpenGL needed)
     python3 run_tests.py --report-only   # rebuild the report from saved results
+    python3 run_tests.py --design improved   # the design with the design-study changes -> results_improved/
 """
 import argparse
+import os
+import sys
 import time
+
+if "--design" in sys.argv:                      # must be set before config is imported
+    os.environ["ROVER_DESIGN"] = sys.argv[sys.argv.index("--design") + 1]
 
 import config as C
 import tests
@@ -23,6 +29,8 @@ def main():
     ap.add_argument("--no-images", action="store_true", help="skip rendered snapshots")
     ap.add_argument("--no-sensitivity", action="store_true", help="skip the loose-regolith reruns")
     ap.add_argument("--report-only", action="store_true")
+    ap.add_argument("--design", default="as_built", choices=["as_built", "improved"],
+                    help="as_built = the Fusion master; improved = with the design-study changes (config.DESIGN_CHANGES)")
     a = ap.parse_args()
     allc = ["obstacle", "slope", "traverse", "drill"]
     bad = [c for c in a.campaigns if c not in allc]

@@ -22,3 +22,4 @@ worlds/media/
 # ---- MuJoCo simulation outputs / venv ----
 mujoco_sim/results/
 mujoco_sim/.venv/
+mujoco_sim/results_*/

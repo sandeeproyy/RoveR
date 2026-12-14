@@ -8,11 +8,16 @@ Rover geometry and link inertias come from cad_model/lunar_rover.urdf
 engineering estimates: change them here and every test picks them up.
 """
 import math
+import os
 from pathlib import Path
+
+# Which design to simulate: "as_built" = the Fusion master exactly; "improved" =
+# the changes from the design study (design_study.py, DESIGN_CHANGES below).
+DESIGN = os.environ.get("ROVER_DESIGN", "as_built")
 
 ROOT = Path(__file__).resolve().parent
 MESH_DIR = (ROOT.parent / "cad_model" / "meshes").resolve()
-RESULTS_DIR = ROOT / "results"
+RESULTS_DIR = ROOT / ("results" if DESIGN == "as_built" else f"results_{DESIGN}")
 
 # ---------------------------------------------------------------- environment
 G_MOON = 1.62            # m/s^2
@@ -35,8 +40,10 @@ SOLIMP = (0.9, 0.95, 0.001, 0.5, 2.0)
 
 # ---------------------------------------------------------------- wheels
 # wheel-lunar-v2 as in ROVER_MASTER_REV00 (PA12-CF in the CAD, 133.8 g + 8.6 g hub)
-WHEEL_RADIUS = 0.0515    # to the grouser tips (OD 103 mm)
-RIM_RADIUS = 0.0445      # rim outer radius (rim 3 mm, grousers 7 mm tall)
+WHEEL_RADIUS_CAD = 0.0515  # to the grouser tips (OD 103 mm) as in the CAD
+WHEEL_SCALE = 2.0 if DESIGN == "improved" else 1.0   # wheels scaled radially (1.0 = as in the CAD)
+WHEEL_RADIUS = WHEEL_RADIUS_CAD * WHEEL_SCALE
+RIM_RADIUS = 0.0445 * WHEEL_SCALE   # rim outer radius (rim 3 mm, grousers 7 mm tall in the CAD)
 WHEEL_HALF_WIDTH = 0.035 # 70 mm tread
 TREAD_OFFSET = 0.0125    # tread centre is 12.5 mm outboard of the wheel link origin
 N_GROUSERS = 24
@@ -83,6 +90,23 @@ PAYLOADS = [
 DRILL_AXIS_XY = (0.320, 0.0)
 DRILL_THRUST_MAX = 74.0           # N, the Earth-gravity design value
 DRILL_TORQUE_STALL = 1.0          # N*m, 300 rpm auger motor stall
+# Thrust the drill controller may apply (feed current limit on the NEMA17). As built the
+# design value; improved: limited to what the rover's lunar weight can react (drill test).
+DRILL_THRUST_LIMIT = 10.0 if DESIGN == "improved" else DRILL_THRUST_MAX
+
+DESIGN_CHANGES = {
+    "as_built": [],
+    "improved": [
+        "Wheels 206 mm diameter (was 103 mm), same 70 mm tread, 24 grousers scaled to 14 mm; wheel mass "
+        "scaled with area (4 x 142 g = 570 g each). Climbing a step needs a wheel radius larger than the step: "
+        "103 mm wheels stop at 50 mm, 155 mm wheels at 80 mm, 206 mm wheels clear 100 mm (design_study.py).",
+        "Drill feed thrust limited to 10 N by the feed motor current limit (was 74 N, an Earth value). "
+        "The rover weighs about 30-35 N on the Moon; above about 14 N of thrust a wheel lifts off.",
+        "Kept: 60 rpm gearmotors (peak torque stays below 40 % of stall with the bigger wheels), mass, "
+        "drive speed. Slower driving (0.08 m/s) and 5 kg of ballast were tested and changed nothing: "
+        "climbing and slope holding are limited by traction (friction), which scales with weight.",
+    ],
+}
 
 # ---------------------------------------------------------------- requirements
 REQ_OBSTACLE = 0.100              # m, climb obstacles up to 100 mm

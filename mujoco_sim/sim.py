@@ -79,6 +79,7 @@ class RoverSim:
         Rz = np.array([[math.cos(yaw), -math.sin(yaw), 0], [math.sin(yaw), math.cos(yaw), 0], [0, 0, 1]])
         R = self.R_ground @ Rz
         n = self.R_ground[:, 2]
+        lift += max(0.0, C.WHEEL_RADIUS - C.WHEEL_RADIUS_CAD)        # bigger wheels in design studies
         d.qpos[0:3] = p + n * lift
         d.qpos[3:7] = W.mat2quat(R)
         mujoco.mj_forward(m, d)

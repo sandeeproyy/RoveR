@@ -56,7 +56,7 @@ def _header(gravity=(0, 0, -C.G_MOON)):
           density="0" viscosity="0">
     <flag energy="enable"/>
   </option>
-  <size memory="200M"/>
+  <size memory="600M"/>
   <visual>
     <global offwidth="1600" offheight="1000" azimuth="-130" elevation="-18"/>
     <quality shadowsize="8192" offsamples="8"/>

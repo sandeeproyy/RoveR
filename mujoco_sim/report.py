@@ -330,18 +330,22 @@ def build():
         f0 = _first(dr, lambda r: r["heading"] == "up" and r["angle_deg"] == 0)
         worst30 = min([r["safe_thrust_N"] for r in dr if r["angle_deg"] == 30], default=None)
         if f0:
-            req.append(("Drill with 74 N thrust on level ground", "PASS" if f0["safe_thrust_N"] >= C.DRILL_THRUST_MAX - 1e-6 else "FAIL",
-                        f"max safe thrust {f0['safe_thrust_N']:.1f} N (first wheel off at {f0['first_wheel_lift_N']} N, "
-                        f"{f0['lifting_wheel']}); rover weighs {f0['rover_lunar_weight_N']:.1f} N on the Moon"))
+            le15 = [r for r in dr if r["angle_deg"] <= 15]
+            worst15 = min(r["safe_thrust_N"] for r in le15) if le15 else f0["safe_thrust_N"]
+            req.append((f"Drill with the {C.DRILL_THRUST_LIMIT:.0f} N feed-thrust limit on slopes up to 15°",
+                        "PASS" if worst15 >= C.DRILL_THRUST_LIMIT - 1e-6 else "FAIL",
+                        f"lowest safe thrust on 0-15° {worst15:.1f} N; level ground {f0['safe_thrust_N']:.1f} N "
+                        f"(first wheel off at {f0['first_wheel_lift_N'] or 0:.1f} N, {f0['lifting_wheel']}); "
+                        f"rover weighs {f0['rover_lunar_weight_N']:.1f} N on the Moon"))
             findings.append(f"Drilling: on level ground the rover can push the auger with about {f0['safe_thrust_N']:.0f} N "
                             f"before a wheel leaves the ground; the 74 N design thrust assumed Earth gravity.")
         if worst30 is not None:
             findings.append(f"Drilling on a 30° slope (worst heading): about {worst30:.0f} N.")
         tbl = [["heading", "slope (°)", "first wheel lift (N)", "which wheel", "slides 5 mm (N)", "tips (N)", "safe thrust (N)"]]
         for r in dr:
-            tbl.append([r["heading"], r["angle_deg"], r["first_wheel_lift_N"] if r["first_wheel_lift_N"] is not None else "—",
-                        r["lifting_wheel"] or "—", r["slide_5mm_N"] if r["slide_5mm_N"] is not None else "—",
-                        r["tip_N"] if r["tip_N"] is not None else "—", r["safe_thrust_N"]])
+            f1 = lambda v: f"{v:.1f}" if v is not None else "—"   # noqa: E731
+            tbl.append([r["heading"], r["angle_deg"], f1(r["first_wheel_lift_N"]), r["lifting_wheel"] or "—",
+                        f1(r["slide_5mm_N"]), f1(r["tip_N"]), f1(r["safe_thrust_N"])])
         imgs = figs + [r["image"] for r in dr if r.get("image")]
         secs.append(("4. Drilling stability",
                      ["Rover parked (wheels braked) on 0–30°. The auger thrust is ramped from 0 to "
@@ -350,6 +354,19 @@ def build():
                       "The safe thrust is the lowest of: first wheel unloaded, 5 mm of sliding, or tipping."],
                      tbl, imgs))
 
+    ds = C.ROOT / "results" / "design_study" / "summary.csv"
+    if ds.exists():
+        with open(ds) as f:
+            rows = list(csv.DictReader(f))
+        cols = [("variant", "variant"), ("change", "change"), ("mass_kg", "mass (kg)"),
+                ("step_60", "step 60"), ("step_80", "step 80"), ("step_100", "step 100"),
+                ("block_60", "block 60"), ("block_80", "block 80"), ("block_100", "block 100"),
+                ("slope30_up", "30° up"), ("slope30_down", "30° down")]
+        tbl = [[c[1] for c in cols]] + [[r.get(c[0], "") for c in cols] for r in rows]
+        secs.append(("5. Design study: what fixes the failed requirements",
+                     ["Each variant changes the as-built design and repeats the tests it failed (obstacles 60-100 mm, "
+                      "driving up and down 30°). Rows S1/S2 are not design changes: they show how much soil traction "
+                      "the 30° slope needs. Run with design_study.py."], tbl, []))
     return secs, req, findings
 
 
@@ -378,7 +395,10 @@ def _md_table(t):
 def write():
     secs, req, findings = build()
     today = dt.date.today().isoformat()
-    md = [f"# Lunar rover simulation report\n\nGenerated {today} by `mujoco_sim/report.py` (MuJoCo, lunar gravity).\n",
+    changes = C.DESIGN_CHANGES.get(C.DESIGN, [])
+    md = [f"# Lunar rover simulation report: {C.DESIGN.replace('_', ' ')} design\n\nGenerated {today} by `mujoco_sim/report.py` (MuJoCo, lunar gravity).\n",
+          ("## Design changes from the CAD\n\n" + "\n".join(f"- {c}" for c in changes) + "\n") if changes
+          else "Design: exactly as modelled in Fusion `ROVER_MASTER_REV00`.\n",
           "## Requirements check\n", _md_table([["requirement", "result", "details"]] + [list(r) for r in req]) if req else "_no runs yet_",
           "\n## Key findings\n", "\n".join(f"- {f}" for f in findings), ""]
     for title, paras, tbl, imgs in secs:
@@ -405,7 +425,7 @@ def write():
             for c in r:
                 s = html.escape(str(c))
                 cls = ' class="pass"' if s in ("PASS", "cleared", "ok", "reached goal") else \
-                      (' class="fail"' if s in ("FAIL", "stuck", "tipped", "stalled", "slid back", "timeout") else "")
+                      (' class="fail"' if s in ("FAIL", "stuck", "tipped", "stalled", "slid back", "slid down", "timeout", "turned away") else "")
                 cells.append(f"<td{cls}>{s}</td>")
             rows.append("<tr>" + "".join(cells) + "</tr>")
         return f"<table><thead><tr>{h}</tr></thead><tbody>{''.join(rows)}</tbody></table>"
@@ -415,7 +435,9 @@ table{border-collapse:collapse;margin:1em 0;font-size:13px}th,td{border:1px soli
 th{background:#f2f2f2}.pass{background:#e3f5e1}.fail{background:#fbe3e1}figure{margin:1em 0}img{max-width:100%}
 figcaption{font-size:12px;color:#666}h1{border-bottom:2px solid #333}"""
     H = [f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>Lunar rover simulation report</title><style>{css}</style></head><body>",
-         f"<h1>Lunar rover simulation report</h1><p>Generated {today} with MuJoCo, lunar gravity {C.G_MOON} m/s².</p>",
+         f"<h1>Lunar rover simulation report: {html.escape(C.DESIGN.replace('_', ' '))} design</h1><p>Generated {today} with MuJoCo, lunar gravity {C.G_MOON} m/s².</p>",
+         ("<h2>Design changes from the CAD</h2><ul>" + "".join(f"<li>{html.escape(c)}</li>" for c in C.DESIGN_CHANGES.get(C.DESIGN, [])) + "</ul>")
+         if C.DESIGN_CHANGES.get(C.DESIGN) else "<p>Design: exactly as modelled in Fusion ROVER_MASTER_REV00.</p>",
          "<h2>Requirements check</h2>", tbl_html([["requirement", "result", "details"]] + [list(r) for r in req]) if req else "<p>No runs yet.</p>",
          "<h2>Key findings</h2><ul>" + "".join(f"<li>{html.escape(f)}</li>" for f in findings) + "</ul>"]
     for title, paras, tbl, imgs in secs:
