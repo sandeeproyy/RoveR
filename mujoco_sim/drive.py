@@ -1,92 +1,239 @@
 #!/usr/bin/env python3
-"""Drive the rover yourself in the MuJoCo viewer.
+"""Drive the rover yourself in the MuJoCo viewer, with an Xbox (or any SDL) controller
+or the keyboard. Works on Windows and Linux.
 
-    python3 drive.py                          # crater field (mare)
-    python3 drive.py --scene terrain --kind highland --seed 3
-    python3 drive.py --scene step --height 0.10
-    python3 drive.py --scene slope --angle 30 --heading cross
-    python3 drive.py --scene terrain --auto   # follow the A* path by itself
+    python drive.py                            # test track: blocks, steps, ramps, rocks
+    python drive.py --scene terrain --kind highland --seed 3
+    python drive.py --scene step --height 0.10
+    python drive.py --scene slope --angle 30 --heading cross
+    python drive.py --design improved          # 206 mm wheels (config.DESIGN_CHANGES)
+    python drive.py --scene terrain --auto     # follows the A* path by itself
 
-Keys (click the 3D view first):
-    Up / Down      faster / slower (forward and reverse)
-    Left / Right   turn
-    Space          stop          B  park (brakes on)      R  reset
-MuJoCo's own keys still work (Tab: panels, F1: help, double-click: select,
-Ctrl+right-drag: push the rover).  Telemetry prints in the terminal.
+Xbox controller (plug in or pair before starting; needs `pip install pygame`):
+    Right trigger / Left trigger   drive forward / reverse (analog)
+    Left stick                     up/down also drives, left/right steers (skid steer)
+    A  park brake on/off      B  stop      X  reset to start      Y  change camera
+    LB / RB   lower / raise the speed limit      Start  auto-drive on/off (terrain)
+    The controller rumbles when pitch or roll passes 25 deg or a wheel leaves the ground.
+
+Keyboard (click the 3D view first):
+    Up / Down  faster / slower     Left / Right  turn     Space  stop
+    B  park     R  reset
+MuJoCo's own keys still work (Tab: panels, F1: help, Ctrl+right-drag: push the rover).
+Live telemetry is shown in the viewer and printed in the terminal.
 """
-import argparse
-import math
-import time
+import os
+import sys
 
-import numpy as np
-import mujoco
-import mujoco.viewer
+if "--design" in sys.argv:                      # must be set before config is imported
+    os.environ["ROVER_DESIGN"] = sys.argv[sys.argv.index("--design") + 1]
 
-import config as C
-import terrain as T
-from sim import RoverSim, WaypointFollower
+import argparse  # noqa: E402
+import math  # noqa: E402
+import time  # noqa: E402
+
+import mujoco  # noqa: E402
+import mujoco.viewer  # noqa: E402
+
+import config as C  # noqa: E402
+import terrain as T  # noqa: E402
+from sim import RoverSim, WaypointFollower  # noqa: E402
 
 KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SPACE = 265, 264, 263, 262, 32
+V_TOP = min(0.95 * C.MOTOR_NO_LOAD_SPEED * C.WHEEL_RADIUS, C.MAX_DRIVE_SPEED)   # m/s at full stick
+WZ_TOP = 1.2                                                 # rad/s at full steer
+DEADZONE = 0.12
+
+
+class Gamepad:
+    """Xbox / SDL game controller through pygame. Uses SDL's controller mapping, so the
+    sticks, triggers and buttons are the same on Windows (XInput) and Linux (xpad)."""
+
+    def __init__(self):
+        self.ok = False
+        self.pad = None
+        self.joy = None
+        try:
+            os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+            os.environ.setdefault("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1")   # read it while MuJoCo has focus
+            import pygame
+            self.pg = pygame
+            pygame.init()
+            pygame.joystick.init()
+        except Exception as e:  # noqa: BLE001
+            print(f"[gamepad] pygame not available ({e}); keyboard only.  pip install pygame")
+            return
+        self._prev = {}
+        self.connect()
+
+    def connect(self):
+        pg = self.pg
+        try:
+            from pygame._sdl2 import controller
+            controller.init()
+            for i in range(controller.get_count()):
+                if controller.is_controller(i):
+                    self.pad = controller.Controller(i)
+                    self.ctl = controller
+                    self.ok = True
+                    print(f"[gamepad] {self.pad.name} connected")
+                    return
+        except Exception:  # noqa: BLE001
+            self.pad = None
+        if pg.joystick.get_count() > 0:                      # raw joystick fallback
+            self.joy = pg.joystick.Joystick(0)
+            self.joy.init()
+            self.ok = True
+            print(f"[gamepad] {self.joy.get_name()} connected (raw joystick mapping)")
+        else:
+            print("[gamepad] no controller found; keyboard only (plug it in and restart)")
+
+    @staticmethod
+    def _dz(x):
+        return 0.0 if abs(x) < DEADZONE else math.copysign((abs(x) - DEADZONE) / (1 - DEADZONE), x)
+
+    def read(self):
+        """Return (throttle -1..1, steer -1..1 (left +), pressed-button set)."""
+        if not self.ok:
+            return 0.0, 0.0, set()
+        pg = self.pg
+        pg.event.pump()
+        if self.pad is not None:
+            c, p = self.pg, self.pad
+            ax = lambda a: p.get_axis(a) / 32767.0  # noqa: E731
+            rt = max(0.0, ax(c.CONTROLLER_AXIS_TRIGGERRIGHT))
+            lt = max(0.0, ax(c.CONTROLLER_AXIS_TRIGGERLEFT))
+            ly = -self._dz(ax(c.CONTROLLER_AXIS_LEFTY))
+            lx = self._dz(ax(c.CONTROLLER_AXIS_LEFTX))
+            names = dict(A=c.CONTROLLER_BUTTON_A, B=c.CONTROLLER_BUTTON_B, X=c.CONTROLLER_BUTTON_X,
+                         Y=c.CONTROLLER_BUTTON_Y, LB=c.CONTROLLER_BUTTON_LEFTSHOULDER,
+                         RB=c.CONTROLLER_BUTTON_RIGHTSHOULDER, START=c.CONTROLLER_BUTTON_START)
+            down = {n for n, b in names.items() if p.get_button(b)}
+        else:
+            j = self.joy
+            win = sys.platform.startswith("win")
+            n = j.get_numaxes()
+            axis = lambda i: j.get_axis(i) if i < n else -1.0  # noqa: E731
+            # XInput order on Windows: LX LY RX RY LT RT; Linux xpad: LX LY LT RX RY RT
+            lt_i, rt_i = (4, 5) if win else (2, 5)
+            lt = (axis(lt_i) + 1) / 2
+            rt = (axis(rt_i) + 1) / 2
+            ly = -self._dz(axis(1))
+            lx = self._dz(axis(0))
+            idx = dict(A=0, B=1, X=2, Y=3, LB=4, RB=5, START=7)
+            down = {k for k, i in idx.items() if i < j.get_numbuttons() and j.get_button(i)}
+        pressed = {b for b in down if not self._prev.get(b)}
+        self._prev = {b: (b in down) for b in ("A", "B", "X", "Y", "LB", "RB", "START")}
+        throttle = max(-1.0, min(1.0, rt - lt + ly))
+        return throttle, -lx, pressed
+
+    def rumble(self, strength, ms=150):
+        try:
+            if self.pad is not None:
+                self.pad.rumble(strength, strength, ms)
+            elif self.joy is not None:
+                self.joy.rumble(strength, strength, ms)
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--scene", default="terrain", choices=["flat", "step", "block", "slope", "terrain"])
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--scene", default="track", choices=["track", "flat", "step", "block", "slope", "terrain"])
     ap.add_argument("--kind", default="mare", choices=list(T.PRESETS))
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--height", type=float, default=0.10)
     ap.add_argument("--angle", type=float, default=20)
     ap.add_argument("--heading", default="up", choices=["up", "down", "cross"])
     ap.add_argument("--friction", type=float, default=C.FRICTION_REGOLITH)
+    ap.add_argument("--design", default="as_built", choices=["as_built", "improved"])
     ap.add_argument("--auto", action="store_true", help="terrain: follow the planned path")
+    ap.add_argument("--no-gamepad", action="store_true")
     a = ap.parse_args()
 
     kw = dict(friction=a.friction)
-    fol = None
+    path = None
     if a.scene == "terrain":
         terr = T.make_terrain(a.kind, a.seed)
         kw["terr"] = terr
-        if a.auto:
-            path = T.plan_path(terr)
-            fol = WaypointFollower(path, v=0.2) if path else None
-            print("planned path:", "none found" if path is None else f"{len(path)} waypoints")
+        path = T.plan_path(terr)
+        print("planned path:", "none found" if path is None else f"{len(path)} waypoints (Start / --auto to follow)")
     elif a.scene in ("step", "block"):
         kw["height"] = a.height
     elif a.scene == "slope":
         kw.update(angle_deg=a.angle, heading=a.heading)
 
     sim = RoverSim(a.scene, **kw)
-    if fol and len(fol.wp) > 1:
-        sim.reset(yaw=math.atan2(fol.wp[1][1] - fol.wp[0][1], fol.wp[1][0] - fol.wp[0][0]))
+    fol = WaypointFollower(path, v=0.2) if (path and a.auto) else None
+    if path and len(path) > 1:
+        sim.reset(yaw=math.atan2(path[1][1] - path[0][1], path[1][0] - path[0][0]))
+    pad = Gamepad() if not a.no_gamepad else None
     cmd = dict(v=0.0, wz=0.0, park=False, reset=False)
+    state = dict(vmax=0.5, cam=0, last_rumble=0.0)
+    print(f"design: {C.DESIGN}, wheels {2000 * C.WHEEL_RADIUS:.0f} mm, mass {sim.total_mass:.2f} kg, "
+          f"top speed {V_TOP:.2f} m/s")
 
     def on_key(k):
         if k == KEY_UP:
-            cmd["v"] = min(cmd["v"] + 0.05, 0.30)
+            cmd["v"] = min(cmd["v"] + 0.05, V_TOP)
         elif k == KEY_DOWN:
-            cmd["v"] = max(cmd["v"] - 0.05, -0.30)
+            cmd["v"] = max(cmd["v"] - 0.05, -V_TOP)
         elif k == KEY_LEFT:
-            cmd["wz"] = min(cmd["wz"] + 0.2, 0.8)
+            cmd["wz"] = min(cmd["wz"] + 0.2, WZ_TOP)
         elif k == KEY_RIGHT:
-            cmd["wz"] = max(cmd["wz"] - 0.2, -0.8)
+            cmd["wz"] = max(cmd["wz"] - 0.2, -WZ_TOP)
         elif k == KEY_SPACE:
             cmd.update(v=0.0, wz=0.0)
         elif k == ord("B"):
-            cmd["park"] = True
+            cmd["park"] = not cmd["park"]
         elif k == ord("R"):
             cmd["reset"] = True
-        cmd["park"] = cmd["park"] if k == ord("B") else False
 
-    with mujoco.viewer.launch_passive(sim.m, sim.d, key_callback=on_key) as v:
+    def set_camera(v):
+        mode = state["cam"] % 3
+        if mode == 2:
+            v.cam.type = mujoco.mjtCamera.mjCAMERA_FREE
+            return
         v.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING
         v.cam.trackbodyid = sim.base
-        v.cam.distance, v.cam.elevation, v.cam.azimuth = 2.2, -20, 135
+        if mode == 0:     # chase, behind and above
+            v.cam.distance, v.cam.elevation, v.cam.azimuth = 2.2, -20, sim.frame()[3]
+        else:             # side view, good for obstacles and the suspension
+            v.cam.distance, v.cam.elevation, v.cam.azimuth = 1.8, -5, 90 + sim.frame()[3]
+
+    with mujoco.viewer.launch_passive(sim.m, sim.d, key_callback=on_key) as v:
+        set_camera(v)
         last_print = 0.0
         while v.is_running():
             t0 = time.time()
+            # ---- controller
+            if pad is not None and pad.ok:
+                thr, steer, pressed = pad.read()
+                if "X" in pressed:
+                    cmd["reset"] = True
+                if "B" in pressed:
+                    cmd.update(v=0.0, wz=0.0, park=False)
+                if "A" in pressed:
+                    cmd["park"] = not cmd["park"]
+                if "Y" in pressed:
+                    state["cam"] += 1
+                    set_camera(v)
+                if "LB" in pressed:
+                    state["vmax"] = max(0.1, state["vmax"] - 0.1)
+                if "RB" in pressed:
+                    state["vmax"] = min(1.0, state["vmax"] + 0.1)
+                if "START" in pressed and path:
+                    fol = None if fol is not None else WaypointFollower(path, v=0.2)
+                if thr or steer:
+                    cmd["park"] = False
+                cmd["v"] = thr * state["vmax"] * V_TOP
+                cmd["wz"] = steer * WZ_TOP * (0.6 if abs(thr) > 0.1 else 1.0)
+            # ---- apply
             if cmd["reset"]:
-                sim.reset()
-                cmd.update(v=0.0, wz=0.0, reset=False)
+                sim.reset(yaw=(math.atan2(path[1][1] - path[0][1], path[1][0] - path[0][0]) if path and len(path) > 1 else None))
+                cmd.update(v=0.0, wz=0.0, reset=False, park=False)
+                if fol is not None:
+                    fol = WaypointFollower(path, v=0.2)
             if fol is not None and not fol.done:
                 vv, wz = fol.command(sim)
                 sim.drive(vv, wz)
@@ -94,16 +241,38 @@ def main():
                 if not sim.parked:
                     sim.park()
             else:
+                if sim.parked:
+                    sim.unpark()
                 sim.drive(cmd["v"], cmd["wz"])
             sim.step(1 / 60)
-            v.sync()
-            if sim.d.time - last_print > 0.5 and sim.log:
+            if state["cam"] % 3 == 0 and v.cam.type == mujoco.mjtCamera.mjCAMERA_TRACKING:
+                v.cam.azimuth = sim.frame()[3]        # keep the chase camera behind
+            # ---- telemetry
+            if sim.log:
                 r = sim.log[-1]
-                fn = [r[k] for k in r if k.startswith("N_")]
-                print(f"t={r['t']:6.1f}s v={r['v_fwd']:+.2f} m/s pitch={r['pitch']:+5.1f} roll={r['roll']:+5.1f} "
-                      f"rocker={r['rocker_R']:+5.1f} slip={r['slip']:+.2f} P={r['power_W']:5.1f} W "
-                      f"min wheel load={min(fn):.1f} N", end="\r")
-                last_print = sim.d.time
+                recent = sim.log[-10:]                                   # last 0.2 s: grousers make loads flicker
+                fn = [sum(q[k] for q in recent) / len(recent) for k in r if k.startswith("N_")]
+                tau = [abs(r[k]) for k in r if k.startswith("tau_")]
+                warn = abs(r["pitch"]) > 25 or abs(r["roll"]) > 25 or min(fn) < 0.05
+                if pad is not None and warn and time.time() - state["last_rumble"] > 0.4:
+                    pad.rumble(0.6)
+                    state["last_rumble"] = time.time()
+                text = (f"{'PARKED' if sim.parked else ('AUTO' if fol is not None else 'DRIVE')}  "
+                        f"v {r['v_fwd']:+.2f} m/s (limit {state['vmax'] * V_TOP:.2f})\n"
+                        f"pitch {r['pitch']:+5.1f}  roll {r['roll']:+5.1f} deg\n"
+                        f"rocker {r['rocker_R']:+5.1f}  bogie L/R {r.get('bogie_L', 0):+5.1f}/{r.get('bogie_R', 0):+5.1f}\n"
+                        f"slip {r['slip']:+.2f}   power {r['power_W']:5.1f} W\n"
+                        f"max wheel torque {max(tau) if tau else 0:.2f} N.m ({100 * (max(tau) if tau else 0) / C.MOTOR_STALL_TORQUE:.0f}% stall)\n"
+                        f"min wheel load {min(fn):.1f} N" + ("   <- WHEEL OFF THE GROUND" if min(fn) < 0.05 else ""))
+                try:
+                    v.set_texts((mujoco.mjtFontScale.mjFONTSCALE_150, mujoco.mjtGridPos.mjGRID_TOPLEFT,
+                                 "", text))
+                except Exception:  # noqa: BLE001  (older MuJoCo: terminal only)
+                    pass
+                if sim.d.time - last_print > 0.5:
+                    print(text.replace("\n", " | "), end="\r")
+                    last_print = sim.d.time
+            v.sync()
             dt = 1 / 60 - (time.time() - t0)
             if dt > 0:
                 time.sleep(dt)

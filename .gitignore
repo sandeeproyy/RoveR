@@ -23,3 +23,4 @@ worlds/media/
 mujoco_sim/results/
 mujoco_sim/.venv/
 mujoco_sim/results_*/
+MUJOCO_LOG.TXT

@@ -229,4 +229,19 @@
     <limit effort="3.9" velocity="6.28"/>
     <dynamics damping="0.05" friction="0.0"/>
   </joint>
+  <gazebo reference="wheel_front_right"><mu1>0.8</mu1><mu2>0.8</mu2><kp>1e6</kp><kd>100</kd></gazebo>
+  <gazebo reference="wheel_mid_right"><mu1>0.8</mu1><mu2>0.8</mu2><kp>1e6</kp><kd>100</kd></gazebo>
+  <gazebo reference="wheel_rear_right"><mu1>0.8</mu1><mu2>0.8</mu2><kp>1e6</kp><kd>100</kd></gazebo>
+  <gazebo reference="wheel_front_left"><mu1>0.8</mu1><mu2>0.8</mu2><kp>1e6</kp><kd>100</kd></gazebo>
+  <gazebo reference="wheel_mid_left"><mu1>0.8</mu1><mu2>0.8</mu2><kp>1e6</kp><kd>100</kd></gazebo>
+  <gazebo reference="wheel_rear_left"><mu1>0.8</mu1><mu2>0.8</mu2><kp>1e6</kp><kd>100</kd></gazebo>
+  <gazebo>
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>wheel_front_left_joint</left_joint><left_joint>wheel_mid_left_joint</left_joint><left_joint>wheel_rear_left_joint</left_joint>
+      <right_joint>wheel_front_right_joint</right_joint><right_joint>wheel_mid_right_joint</right_joint><right_joint>wheel_rear_right_joint</right_joint>
+      <wheel_separation>0.4730</wheel_separation><wheel_radius>0.0515</wheel_radius><topic>cmd_vel</topic><odom_topic>odom</odom_topic>
+      <max_linear_velocity>0.32</max_linear_velocity>
+    </plugin>
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher"/>
+  </gazebo>
 </robot>

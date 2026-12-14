@@ -63,7 +63,8 @@ MOTOR_NO_LOAD_CURRENT = 0.3       # A   ASSUMPTION
 WHEEL_KV = 6.0                    # N*m per rad/s, speed-loop gain (implicit, stable)
 BRAKE_TORQUE = 2 * 3.9            # N*m a parked, non-back-drivable gearbox holds  ASSUMPTION
 PARK_KP = 60.0                    # N*m/rad, parked position hold
-DRIVE_SPEED = 0.15                # m/s, default test speed (max 0.32)
+DRIVE_SPEED = 0.15                # m/s, default test speed
+MAX_DRIVE_SPEED = 0.32            # m/s, software speed cap (requirement MR-07: max speed <= 0.35 m/s)
 DRIVE_ACCEL = 0.25                # m/s^2, speed ramp of the wheel controller
 NOSLIP_ITERATIONS = 5             # hard friction (no creep near the friction limit)
 SMOOTH_S = 0.2                    # s, moving average for wheel loads / torques in the metrics
@@ -102,6 +103,8 @@ DESIGN_CHANGES = {
         "103 mm wheels stop at 50 mm, 155 mm wheels at 80 mm, 206 mm wheels clear 100 mm (design_study.py).",
         "Drill feed thrust limited to 10 N by the feed motor current limit (was 74 N, an Earth value). "
         "The rover weighs about 30-35 N on the Moon; above about 14 N of thrust a wheel lifts off.",
+        "Drive speed capped at 0.32 m/s in software (MAX_DRIVE_SPEED; requirement MR-07 <= 0.35 m/s): with "
+        "206 mm wheels the 60 rpm motors could reach 0.65 m/s.",
         "Kept: 60 rpm gearmotors (peak torque stays below 40 % of stall with the bigger wheels), mass, "
         "drive speed. Slower driving (0.08 m/s) and 5 kg of ballast were tested and changed nothing: "
         "climbing and slope holding are limited by traction (friction), which scales with weight.",

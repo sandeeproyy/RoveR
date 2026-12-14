@@ -111,6 +111,18 @@ def main(src):
         if mimic:
             out.append(f'    <mimic joint="{mimic[0]}" multiplier="{mimic[1]}" offset="0"/>')
         out.append("  </joint>")
+    # Gazebo Sim: wheel friction and the skid-steer drive plugin
+    for w in [l for l in L if l.startswith("wheel")]:
+        out.append(f'  <gazebo reference="{w}"><mu1>0.8</mu1><mu2>0.8</mu2><kp>1e6</kp><kd>100</kd></gazebo>')
+    out += ['  <gazebo>',
+            '    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">',
+            '      <left_joint>wheel_front_left_joint</left_joint><left_joint>wheel_mid_left_joint</left_joint><left_joint>wheel_rear_left_joint</left_joint>',
+            '      <right_joint>wheel_front_right_joint</right_joint><right_joint>wheel_mid_right_joint</right_joint><right_joint>wheel_rear_right_joint</right_joint>',
+            f'      <wheel_separation>0.4730</wheel_separation><wheel_radius>{WHEEL_R}</wheel_radius><topic>cmd_vel</topic><odom_topic>odom</odom_topic>',
+            '      <max_linear_velocity>0.32</max_linear_velocity>',
+            '    </plugin>',
+            '    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher"/>',
+            '  </gazebo>']
     out.append("</robot>")
     (HERE / "lunar_rover.urdf").write_text("\n".join(out) + "\n")
 
