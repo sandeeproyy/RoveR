@@ -1,0 +1,27 @@
+design mass 18.14 kg, xcg 56.6 mm
+Earth 1g per wheel: front 41.5 N, mid 23.1 N, rear 24.3 N (sum side 89.0)
+slope 30 crr 0.1: 0.897 N.m/wheel  100rpm rated%=141 stall%=38 | 60rpm rated%=90 stall%=23
+slope 30 crr 0.2: 1.030 N.m/wheel  100rpm rated%=162 stall%=44 | 60rpm rated%=103 stall%=26
+slope 0 crr 0.1: 0.153 N.m/wheel  100rpm rated%=24 stall%=7 | 60rpm rated%=15 stall%=4
+100mm step front wheel torque 2.14 N.m  -> 100rpm stall% 91, 60rpm stall% 55; 60rpm rated% 214
+speed 60rpm 0.324 m/s, 100rpm 0.540
+bearing loads 1g: R(inner,t193)=49 N, R(outer,t213)=90 N
+bearing loads 3g: R(inner,t193)=146 N, R(outer,t213)=271 N
+tube Z=614 mm3, M=2.93 N.m, sigma=4.8 MPa, FoS(6061-T6 276)=58
+bracket face Z=240, M=6.45 N.m, sigma=26.9 MPa FoS=10.3
+61805 C=4.36kN, P(1g outer)=90 N, L10=112634 Mrev = 31287153 h at 60 rpm; static C0=2.6kN vs 3g 271 N -> s0=9.6
+hub 3xM2.5 at r8.25, 100rpm stall: 95 N/screw, tau=28 MPa vs 8.8 shear ~0.6*640=384 -> FoS 13.7
+hub 3xM2.5 at r8.25, 60rpm stall: 158 N/screw, tau=46 MPa vs 8.8 shear ~0.6*640=384 -> FoS 8.3
+rocker M=38.5 N.m sigma=11.0 MPa FoS(6063-T5 145)=13.2
+bogie M=10.5 N.m sigma=3.0 MPa FoS=48.3
+bogie pivot Ø6 shoulder screw: F=142 N single shear tau=5.0 MPa (A2-70 shear ~0.6*450=270) FoS=54
+rocker pivot pipe: F=267 N, M=12.0 N.m, Z=353, sigma=34 MPa FoS(steel 207)=6.1
+chassis drill cantilever 3g: M=30.5 N.m; per bar (4 bars) 7.63 N.m sigma=11.1 MPa FoS=13.1
+side bar 3g body load: M=6.49 N.m sigma=9.4 MPa FoS=15.4
+auger power 15.7 W at 0.5 N.m
+auger shaft Ø10 at 1.0 N.m stall: tau=5.1 MPa
+lead screw torque at 74 N: 0.077 N.m (NEMA17 34mm hold ~0.28) self-lock: lambda 5.2 < phi 11.3
+lead screw buckling Pcr=238 N FoS=3.2
+fold hinge pin Ø8 each: 50 N shear tau=1.0 MPa
+P flat 14 W, 30deg 85 W, avg drive 28 W, drilling 42 W, electronics 10 W
+sortie energy 39.3 Wh, +30% = 51.1 Wh; peak current climbing 8.5 A
