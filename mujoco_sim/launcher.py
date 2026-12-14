@@ -88,7 +88,9 @@ class Launcher(tk.Tk):
         ttk.Button(b, text="■ Stop", command=self.stop).pack(side="right", padx=3)
 
         help_txt = ("Drive: Xbox RT/LT forward/reverse, left stick steer, A park, B stop, X reset, Y camera, "
-                    "LB/RB speed limit, Start auto-drive.   Keyboard: arrows, Space stop, B park, R reset.")
+                    "LB/RB speed limit, Start auto-drive.   Drill: right stick feed, right-stick click auger, "
+                    "D-pad left chute, D-pad down/up fold/deploy mast.   Keyboard: arrows, Space, B, R; "
+                    "drill J/U/K/C/M.")
         ttk.Label(self, text=help_txt, wraplength=870, foreground="#555").pack(fill="x", padx=12, pady=6)
 
         self.out = tk.Text(self, height=20, bg="#111", fg="#ddd", insertbackground="#ddd", font=("Consolas", 10))

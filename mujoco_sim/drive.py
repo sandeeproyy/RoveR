@@ -20,6 +20,11 @@ install. Linux: needs `pip install pygame`. Check it first with:  python drive.p
 Keyboard (click the 3D view first):
     Up / Down  faster / slower     Left / Right  turn     Space  stop
     B  park     R  reset
+Drill (controller):  right stick up/down = raise / lower the auger,  right-stick click or
+    D-pad right = auger on/off,  D-pad left = chute under auger / away,  D-pad down / up =
+    fold / deploy the mast.   Keyboard: J lower, U raise (press again to stop), K auger,
+    C chute, M mast.  Interlocks as designed: lower the auger only with the chute away and
+    the mast up; move the chute or the mast only with the auger at the top.
 MuJoCo's own keys still work (Tab: panels, F1: help, Ctrl+right-drag: push the rover).
 Live telemetry is shown in the viewer and printed in the terminal.
 """
@@ -49,7 +54,8 @@ DEADZONE = 0.12
 class XInputPad:
     """Xbox controller on Windows, read directly through XInput (xinput1_4.dll). No extra
     packages: this is the same interface Windows games use."""
-    BUTTONS = dict(A=0x1000, B=0x2000, X=0x4000, Y=0x8000, LB=0x0100, RB=0x0200, START=0x0010)
+    BUTTONS = dict(A=0x1000, B=0x2000, X=0x4000, Y=0x8000, LB=0x0100, RB=0x0200, START=0x0010,
+                   UP=0x0001, DOWN=0x0002, LEFT=0x0004, RIGHT=0x0008, RS=0x0080)
 
     def __init__(self):
         import ctypes
@@ -94,7 +100,8 @@ class XInputPad:
         g = st.Gamepad
         down = {n for n, bit in self.BUTTONS.items() if g.wButtons & bit}
         return (g.bRightTrigger / 255.0, g.bLeftTrigger / 255.0,
-                max(-1.0, g.sThumbLX / 32767.0), max(-1.0, g.sThumbLY / 32767.0), down)
+                max(-1.0, g.sThumbLX / 32767.0), max(-1.0, g.sThumbLY / 32767.0), down,
+                max(-1.0, g.sThumbRY / 32767.0))
 
     def rumble(self, strength, ms):
         v = int(65535 * max(0.0, min(1.0, strength)))
@@ -158,15 +165,15 @@ class Gamepad:
         return 0.0 if abs(x) < DEADZONE else math.copysign((abs(x) - DEADZONE) / (1 - DEADZONE), x)
 
     def read(self):
-        """Return (throttle -1..1, steer -1..1 (left +), newly pressed buttons)."""
+        """Return (throttle -1..1, steer -1..1 (left +), newly pressed buttons, right stick up -1..1)."""
         if not self.ok:
-            return 0.0, 0.0, set()
+            return 0.0, 0.0, set(), 0.0
         if self.xi is not None:
             s = self.xi.state()
             if s is None:
-                return 0.0, 0.0, set()
-            rt, lt, lx, ly, down = s
-            ly, lx = self._dz(ly), self._dz(lx)               # XInput: stick up is +
+                return 0.0, 0.0, set(), 0.0
+            rt, lt, lx, ly, down, ry = s
+            ly, lx, ry = self._dz(ly), self._dz(lx), self._dz(ry)     # XInput: stick up is +
         elif self.pad is not None:
             self.pg.event.pump()
             c, p = self.pg, self.pad
@@ -175,9 +182,13 @@ class Gamepad:
             lt = max(0.0, ax(c.CONTROLLER_AXIS_TRIGGERLEFT))
             ly = -self._dz(ax(c.CONTROLLER_AXIS_LEFTY))     # SDL: stick up is -
             lx = self._dz(ax(c.CONTROLLER_AXIS_LEFTX))
+            ry = -self._dz(ax(c.CONTROLLER_AXIS_RIGHTY))
             names = dict(A=c.CONTROLLER_BUTTON_A, B=c.CONTROLLER_BUTTON_B, X=c.CONTROLLER_BUTTON_X,
                          Y=c.CONTROLLER_BUTTON_Y, LB=c.CONTROLLER_BUTTON_LEFTSHOULDER,
-                         RB=c.CONTROLLER_BUTTON_RIGHTSHOULDER, START=c.CONTROLLER_BUTTON_START)
+                         RB=c.CONTROLLER_BUTTON_RIGHTSHOULDER, START=c.CONTROLLER_BUTTON_START,
+                         UP=c.CONTROLLER_BUTTON_DPAD_UP, DOWN=c.CONTROLLER_BUTTON_DPAD_DOWN,
+                         LEFT=c.CONTROLLER_BUTTON_DPAD_LEFT, RIGHT=c.CONTROLLER_BUTTON_DPAD_RIGHT,
+                         RS=c.CONTROLLER_BUTTON_RIGHTSTICK)
             down = {n for n, b in names.items() if p.get_button(b)}
         else:
             self.pg.event.pump()
@@ -191,12 +202,16 @@ class Gamepad:
             rt = (axis(rt_i) + 1) / 2
             ly = -self._dz(axis(1))
             lx = self._dz(axis(0))
-            idx = dict(A=0, B=1, X=2, Y=3, LB=4, RB=5, START=7)
+            ry = -self._dz(axis(3 if win else 4))
+            idx = dict(A=0, B=1, X=2, Y=3, LB=4, RB=5, START=7, RS=9 if win else 10)
             down = {k for k, i in idx.items() if i < j.get_numbuttons() and j.get_button(i)}
+            if j.get_numhats() > 0:
+                hx, hy = j.get_hat(0)
+                down |= {n for n, on in (("UP", hy > 0), ("DOWN", hy < 0), ("LEFT", hx < 0), ("RIGHT", hx > 0)) if on}
         pressed = {b for b in down if not self._prev.get(b)}
-        self._prev = {b: (b in down) for b in ("A", "B", "X", "Y", "LB", "RB", "START")}
+        self._prev = {b: (b in down) for b in ("A", "B", "X", "Y", "LB", "RB", "START", "UP", "DOWN", "LEFT", "RIGHT", "RS")}
         throttle = max(-1.0, min(1.0, rt - lt + ly))
-        return throttle, -lx, pressed
+        return throttle, -lx, pressed, ry
 
     def rumble(self, strength, ms=150):
         try:
@@ -220,10 +235,10 @@ def test_gamepad(seconds=20):
     print(f"Move the sticks, pull the triggers and press buttons for {seconds} s (Ctrl+C to stop).")
     t_end = time.time() + seconds
     while time.time() < t_end:
-        thr, steer, pressed = pad.read()
+        thr, steer, pressed, ry = pad.read()
         if pressed:
             pad.rumble(0.5, 120)
-        print(f"throttle {thr:+.2f}  steer {steer:+.2f}  pressed {sorted(pressed) or ''}          ", end="\r")
+        print(f"throttle {thr:+.2f}  steer {steer:+.2f}  right stick {ry:+.2f}  pressed {sorted(pressed) or ''}          ", end="\r")
         time.sleep(0.05)
     print()
 
@@ -283,6 +298,18 @@ def main():
             cmd["park"] = not cmd["park"]
         elif k == ord("R"):
             cmd["reset"] = True
+        elif sim.has_drill:
+            D = sim.drill
+            if k == ord("U"):
+                D["feed"] = C.FEED_SPEED if D["feed"] <= 0 else 0.0
+            elif k == ord("J"):
+                D["feed"] = -C.FEED_SPEED if D["feed"] >= 0 else 0.0
+            elif k == ord("K"):
+                D["spin"] = not D["spin"]
+            elif k == ord("C"):
+                D["chute"] = 0.0 if D["chute"] < -0.1 else -1.5708
+            elif k == ord("M"):
+                D["mast"] = 0.0 if D["mast"] < -0.1 else -1.5708
 
     def set_camera(v):
         mode = state["cam"] % 3
@@ -303,7 +330,18 @@ def main():
             t0 = time.time()
             # ---- controller
             if pad is not None and pad.ok:
-                thr, steer, pressed = pad.read()
+                thr, steer, pressed, ry = pad.read()
+                if sim.has_drill:
+                    D = sim.drill
+                    D["feed"] = ry * C.FEED_SPEED
+                    if "RS" in pressed or "RIGHT" in pressed:
+                        D["spin"] = not D["spin"]
+                    if "LEFT" in pressed:
+                        D["chute"] = 0.0 if D["chute"] < -0.1 else -1.5708
+                    if "DOWN" in pressed:
+                        D["mast"] = -1.5708
+                    if "UP" in pressed:
+                        D["mast"] = 0.0
                 if "X" in pressed:
                     cmd["reset"] = True
                 if "B" in pressed:
@@ -329,6 +367,8 @@ def main():
                 cmd.update(v=0.0, wz=0.0, reset=False, park=False)
                 if fol is not None:
                     fol = WaypointFollower(path, v=0.2)
+            if sim.has_drill and sim.drill["depth"] > 0.002:
+                cmd["park"] = True                                     # auger in the ground: stay parked
             if fol is not None and not fol.done:
                 vv, wz = fol.command(sim)
                 sim.drive(vv, wz)
@@ -359,6 +399,13 @@ def main():
                         f"slip {r['slip']:+.2f}   power {r['power_W']:5.1f} W\n"
                         f"max wheel torque {max(tau) if tau else 0:.2f} N.m ({100 * (max(tau) if tau else 0) / C.MOTOR_STALL_TORQUE:.0f}% stall)\n"
                         f"min wheel load {min(fn):.1f} N" + ("   <- WHEEL OFF THE GROUND" if min(fn) < 0.05 else ""))
+                if sim.has_drill:
+                    D = sim.drill
+                    text += (f"\n-- drill --\nmast {r['mast_deg']:+5.0f} deg   chute {'away' if r['chute_deg'] < -80 else ('under auger' if r['chute_deg'] > -10 else 'moving')}\n"
+                             f"auger {'ON' if D['spin'] else 'off'} {r['auger_rpm']:4.0f} rpm  {r['auger_torque_Nm']:.2f} N.m\n"
+                             f"feed {r['drill_feed_mm']:6.0f} mm   depth {r['drill_depth_mm']:5.0f} mm\n"
+                             f"thrust {r['drill_thrust_N']:5.1f} N (limit {C.DRILL_THRUST_LIMIT:.0f})" +
+                             (f"\n! {D['msg']}" if D["msg"] else ""))
                 try:
                     v.set_texts((mujoco.mjtFontScale.mjFONTSCALE_150, mujoco.mjtGridPos.mjGRID_TOPLEFT,
                                  "", text))

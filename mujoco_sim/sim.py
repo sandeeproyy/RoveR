@@ -57,6 +57,17 @@ class RoverSim:
             if g >= 0:
                 self.ground_geoms.add(g)
         self.drill_site = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, "drill_axis")
+        # drill mechanism (mast fold, feed, auger, chute), if the model has it
+        self.has_drill = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_ACTUATOR, "a_feed") >= 0
+        if self.has_drill:
+            aid = lambda n: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_ACTUATOR, n)  # noqa: E731
+            jid = lambda n: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, n)  # noqa: E731
+            self.da = dict(mast=aid("a_mast"), feed=aid("a_feed"), auger=aid("a_auger"), chute=aid("a_chute"))
+            self.dq = {k: m.jnt_qposadr[jid(n)] for k, n in (("mast", "mast_fold_joint"), ("feed", "drill_feed_joint"),
+                                                           ("auger", "drill_auger_joint"), ("chute", "chute_joint"))}
+            self.dv = {k: m.jnt_dofadr[jid(n)] for k, n in (("feed", "drill_feed_joint"), ("auger", "drill_auger_joint"))}
+            self.auger_body = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "drill_auger")
+            self.feed_lo = float(m.jnt_range[jid("drill_feed_joint")][0])
         self.total_mass = float(np.sum(m.body_mass))
         self.w_ref = np.zeros(6)
         self.w_cmd = np.zeros(6)
@@ -90,6 +101,13 @@ class RoverSim:
         self._next_ctrl = 0.0
         self._next_log = 0.0
         self.drive(0.0, 0.0)
+        # drill commands: feed speed (m/s, + = up), auger on/off, mast and chute targets (rad)
+        self.drill = dict(feed=0.0, spin=False, mast=0.0, chute=0.0, msg="", depth=0.0, soil_F=0.0, soil_T=0.0,
+                          feed_target=0.0, mast_now=0.0)
+        if self.has_drill:
+            self.d.ctrl[self.da["feed"]] = 0.0
+            self.d.ctrl[self.da["mast"]] = 0.0
+            self.d.ctrl[self.da["chute"]] = 0.0
 
     # ------------------------------------------------------------ commands
     def drive(self, v, yaw_rate=0.0):
@@ -136,6 +154,78 @@ class RoverSim:
             m.actuator_forcerange[a] = [-ts, avail] if w >= 0 else [-avail, ts]
             d.ctrl[a] = self.w_cmd[i]
 
+    # ------------------------------------------------------------ drill
+    def _drill_control(self):
+        """Drill actuators with the interlocks of the design (MR-25):
+        the auger goes down only with the chute swung away and the mast deployed;
+        the chute and the mast move only with the carriage at the top."""
+        d, D = self.d, self.drill
+        q = {k: d.qpos[a] for k, a in self.dq.items()}
+        top = q["feed"] > -0.003
+        msg = ""
+        # mast: ramp toward the target, only with the carriage up and the auger stopped
+        if abs(D["mast"] - D["mast_now"]) > 1e-6:
+            if top and not D["spin"]:
+                step = C.MAST_RATE * C.CONTROL_DT
+                D["mast_now"] += max(-step, min(step, D["mast"] - D["mast_now"]))
+            else:
+                msg = "mast moves only with the auger up and stopped"
+        d.ctrl[self.da["mast"]] = D["mast_now"]
+        # chute: only with the carriage at the top
+        if top:
+            d.ctrl[self.da["chute"]] = D["chute"]
+        elif abs(D["chute"] - d.ctrl[self.da["chute"]]) > 1e-3:
+            msg = "chute moves only with the auger at the top"
+        # feed: lead screw position loop driven by a speed command (no wind-up)
+        v = max(-C.FEED_SPEED, min(C.FEED_SPEED, D["feed"]))
+        if v < 0 and (q["chute"] > -1.3 or abs(q["mast"]) > 0.03):
+            v = 0.0
+            msg = "swing the chute away (and deploy the mast) before lowering the auger"
+        tgt = D["feed_target"] + v * C.CONTROL_DT
+        tgt = max(q["feed"] - 0.004, min(q["feed"] + 0.004, tgt))      # stall against the soil, no wind-up
+        tgt = max(self.feed_lo, min(0.0, tgt))
+        D["feed_target"] = tgt
+        d.ctrl[self.da["feed"]] = tgt
+        if D["spin"] and abs(q["mast"]) > 0.03:
+            D["spin"] = False
+            msg = "deploy the mast before starting the auger"
+        d.ctrl[self.da["auger"]] = C.AUGER_SPEED if D["spin"] else 0.0
+        D["msg"] = msg
+
+    def _soil(self):
+        """Auger in regolith: axial resistance that grows with depth (much higher if the auger is
+        not turning) and a resisting torque. Applied to the auger; the reaction reaches the rover
+        through the lead screw, so a too-high feed thrust lifts the wheels as it would for real."""
+        m, d, D = self.m, self.d, self.drill
+        b = self.auger_body
+        R = d.xmat[b].reshape(3, 3)
+        ax = R[:, 2]                                       # auger axis, pointing up the mast
+        tip = d.xpos[b] - ax * C.AUGER_LENGTH
+        terr = self.info.get("terrain")
+        if terr is not None:
+            depth = terr.height_at(tip[0], tip[1]) - tip[2]
+        else:
+            depth = -float(tip @ self.R_ground[:, 2])
+        d.xfrc_applied[b] = 0.0
+        D["depth"], D["soil_F"], D["soil_T"] = max(0.0, depth), 0.0, 0.0
+        if depth <= 0.0:
+            return
+        vel = np.zeros(6)
+        mujoco.mj_objectVelocity(m, d, mujoco.mjtObj.mjOBJ_BODY, b, vel, 0)
+        v_ax = float(vel[3:] @ ax)                        # + = moving up / out of the hole
+        w = d.qvel[self.dv["auger"]]
+        spinning = abs(w) > 5.0
+        req = (C.SOIL_F0 + C.SOIL_K * depth) * (1.0 if spinning else C.SOIL_NOSPIN)
+        eps = 5e-4
+        if v_ax <= 0:
+            F = req * min(1.0, -v_ax / eps) + C.SOIL_C * (-v_ax)          # pushes back up
+        else:
+            F = -C.SOIL_WITHDRAW * min(1.0, v_ax / eps)                   # drags while pulling out
+        T = -(C.SOIL_T0 + C.SOIL_TK * depth) * math.tanh(w / 2.0) if spinning or abs(w) > 0.1 else 0.0
+        d.xfrc_applied[b, :3] = F * ax
+        d.xfrc_applied[b, 3:] = T * ax
+        D["soil_F"], D["soil_T"] = F, T
+
     def _apply_external(self):
         d = self.d
         d.qfrc_applied[:] = 0.0
@@ -155,10 +245,14 @@ class RoverSim:
         while d.time < t_end - 1e-9:
             if d.time >= self._next_ctrl:
                 self._control()
+                if self.has_drill:
+                    self._drill_control()
                 self._apply_external()
                 self._next_ctrl += C.CONTROL_DT
                 if callback is not None and callback(self):
                     return True
+            if self.has_drill:
+                self._soil()
             mujoco.mj_step(m, d)
             self._integrate_energy()
             if d.time >= self._next_log:
@@ -226,6 +320,14 @@ class RoverSim:
                    rocker_R=math.degrees(d.qpos[self.susp["rocker_right_joint"]]),
                    bogie_L=math.degrees(d.qpos[self.susp["bogie_left_joint"]]),
                    bogie_R=math.degrees(d.qpos[self.susp["bogie_right_joint"]]))
+        if self.has_drill:
+            D = self.drill
+            rec.update(drill_depth_mm=1000 * D["depth"], drill_feed_mm=1000 * d.qpos[self.dq["feed"]],
+                       drill_thrust_N=-float(d.actuator_force[self.da["feed"]]),
+                       auger_rpm=d.qvel[self.dv["auger"]] * 60 / (2 * math.pi),
+                       auger_torque_Nm=float(d.actuator_force[self.da["auger"]]),
+                       soil_force_N=D["soil_F"], mast_deg=math.degrees(d.qpos[self.dq["mast"]]),
+                       chute_deg=math.degrees(d.qpos[self.dq["chute"]]))
         for i, wn in enumerate(RM.WHEELS):
             tag = wn.replace("wheel_", "")
             rec[f"w_{tag}"] = w[i]

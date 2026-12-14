@@ -132,6 +132,8 @@ def main(src):
                              + [f"{c:.6e}" for c in d["inertia"]] + [str(len(d["parts"]))]))
     (HERE / "link_mass_properties.csv").write_text("\n".join(rows) + "\n")
     print("links", len(L), "total mass %.3f kg" % sum(d["mass"] for d in L.values()))
+    import split_drill                       # drill sampler -> mast, carriage, auger, chute (moving parts)
+    split_drill.main()
 
 
 if __name__ == "__main__":
