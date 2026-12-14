@@ -342,10 +342,11 @@ ASSUMPTIONS = [
     f"regolith is represented by a friction coefficient of {C.FRICTION_REGOLITH} (loose case {C.FRICTION_LOOSE}), rock/step {C.FRICTION_ROCK}.",
     "Rover geometry, link masses and inertias from the Fusion export (cad_model/lunar_rover.urdf). The bevel "
     "differential is an exact constraint (left rocker = −right rocker).",
-    "Drill sampler (3.71 kg, stowed), battery (1.5 kg behind the mid axle) and 1.11 kg of electronics added as lumped "
+    "Wheels: wheel-lunar-v2 (PETG, 70 mm tread, 24 grousers 7 mm tall), built from the Fusion dimensions. "
+    "Drill sampler (3.71 kg, stowed), battery (1.5 kg behind the mid axle) and electronics added as lumped "
     f"masses: total {C.DESIGN_MASS} kg, CoG x = {1000 * C.DESIGN_XCG:.1f} mm (design case).",
     f"Drive motors: 60 rpm 37 mm gearmotors, stall {C.MOTOR_STALL_TORQUE} N·m, linear torque–speed curve, "
-    f"current model with {C.MOTOR_STALL_CURRENT} A stall (assumed). Wheels: 24 grousers, radius {C.WHEEL_RADIUS * 1000:.2f} mm.",
+    f"current model with {C.MOTOR_STALL_CURRENT} A stall (assumed). Contact shapes are convex pieces of the CAD meshes.",
     "Not simulated: thermal environment, dust, soil cutting by the auger, communication delay, battery voltage sag.",
 ]
 

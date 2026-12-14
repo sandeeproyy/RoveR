@@ -66,6 +66,40 @@ def parse_urdf(path=URDF_PATH):
     return links, joints
 
 
+def link_origins(joints):
+    origin = {"base_link": np.zeros(3)}
+    pending = dict(joints)
+    while pending:
+        for jn, j in list(pending.items()):
+            if j["parent"] in origin:
+                origin[j["child"]] = origin[j["parent"]] + np.array(j["origin"])
+                del pending[jn]
+    return origin
+
+
+def payloads(links=None, joints=None):
+    """config.PAYLOADS with the 'None' entry solved so the rover totals
+    DESIGN_MASS with its CoG at x = DESIGN_XCG."""
+    if links is None:
+        links, joints = parse_urdf()
+    org = link_origins(joints)
+    M = sum(L["mass"] for L in links.values())
+    Sx = sum(L["mass"] * (org[n][0] + L["com"][0]) for n, L in links.items())
+    fixed = [p for p in C.PAYLOADS if p[1] is not None]
+    M += sum(p[1] for p in fixed)
+    Sx += sum(p[1] * p[2][0] for p in fixed)
+    out = []
+    for name, m, pos, hs in C.PAYLOADS:
+        if m is None:
+            m = C.DESIGN_MASS - M
+            x = (C.DESIGN_MASS * C.DESIGN_XCG - Sx) / m
+            if m <= 0:
+                raise ValueError("links + payloads already exceed DESIGN_MASS")
+            pos = (x, pos[1], pos[2])
+        out.append((name, m, pos, hs))
+    return out
+
+
 # ------------------------------------------------------------------ collisions
 HULLS_PATH = C.ROOT / "collision" / "hulls.json"
 
@@ -80,12 +114,13 @@ VIS_ONLY = 'contype="0" conaffinity="0" group="1"'
 
 
 def _wheel_geoms(name):
-    """Rim cylinder (+ grousers) about the local Y axis."""
+    """Rim cylinder (+ grousers) about the local Y axis, centred on the tread."""
     out = []
     w = C.WHEEL_HALF_WIDTH
+    yo = C.TREAD_OFFSET * (1 if name.endswith("left") else -1)
     if C.USE_GROUSERS:
         out.append(f'<geom name="{name}_rim" class="wheel" type="cylinder" size="{C.RIM_RADIUS} {w}" '
-                   f'euler="1.5707963 0 0"/>')
+                   f'pos="0 {yo} 0" euler="1.5707963 0 0"/>')
         h = (C.WHEEL_RADIUS - C.RIM_RADIUS) / 2 + 0.0005      # radial half-height, small overlap
         rc = C.WHEEL_RADIUS - h
         for k in range(C.N_GROUSERS):
@@ -93,10 +128,10 @@ def _wheel_geoms(name):
             out.append(
                 f'<geom name="{name}_g{k}" class="wheel" type="box" '
                 f'size="{C.GROUSER_THICK / 2:.5f} {w:.5f} {h:.5f}" '
-                f'pos="{rc * math.sin(a):.6f} 0 {rc * math.cos(a):.6f}" euler="0 {a:.6f} 0"/>')
+                f'pos="{rc * math.sin(a):.6f} {yo} {rc * math.cos(a):.6f}" euler="0 {a:.6f} 0"/>')
     else:
         out.append(f'<geom name="{name}_rim" class="wheel" type="cylinder" size="{C.WHEEL_RADIUS} {w}" '
-                   f'euler="1.5707963 0 0"/>')
+                   f'pos="0 {yo} 0" euler="1.5707963 0 0"/>')
     return out
 
 
@@ -201,7 +236,7 @@ def rover_parts(use_meshes=True):
         if link == "base_link":
             if not use_meshes and not hulls:
                 s.append(f'{indent}  <geom class="vis" type="box" size="0.246 0.135 0.06" pos="0.010 0 0.242"/>')
-            for name, m, p, hs in C.PAYLOADS:
+            for name, m, p, hs in payloads(links, joints):
                 ix = m / 3 * (hs[1] ** 2 + hs[2] ** 2)
                 iy = m / 3 * (hs[0] ** 2 + hs[2] ** 2)
                 iz = m / 3 * (hs[0] ** 2 + hs[1] ** 2)
@@ -266,20 +301,13 @@ def _chase_xyaxes():
 def total_mass_and_cog():
     """Hand check of mass and CoG (CAD pose) without MuJoCo."""
     links, joints = parse_urdf()
-    # world position of each link frame in the CAD pose
-    origin = {"base_link": np.zeros(3)}
-    pending = dict(joints)
-    while pending:
-        for jn, j in list(pending.items()):
-            if j["parent"] in origin:
-                origin[j["child"]] = origin[j["parent"]] + np.array(j["origin"])
-                del pending[jn]
+    origin = link_origins(joints)          # world position of each link frame in the CAD pose
     M = 0.0
     S = np.zeros(3)
     for ln, L in links.items():
         M += L["mass"]
         S += L["mass"] * (origin[ln] + np.array(L["com"]))
-    for _, m, p, _ in C.PAYLOADS:
+    for _, m, p, _ in payloads(links, joints):
         M += m
         S += m * np.array(p)
     return M, S / M, origin

@@ -2,8 +2,8 @@
 """Build contact shapes for MuJoCo directly from the CAD meshes.
 
 MuJoCo collides convex shapes, so each CAD link mesh is broken into convex pieces:
-  * wheels: 48 wedges around the axle (the tread and grouser profile is kept,
-    chord error < 0.1 mm), and
+  * wheels: one box per grouser, and the rim, web and boss cut into thin
+    annular sectors (round parts are not convex), and
   * every other link: one convex hull per separate solid in the STL (each bar,
     bracket, plate, housing, motor ...). Tiny parts (screws, nuts) are skipped.
 
@@ -21,7 +21,6 @@ from scipy.spatial import ConvexHull
 import config as C
 
 OUT = C.ROOT / "collision" / "hulls.json"
-N_WEDGES = 48
 MIN_PART_MM = 8.0          # skip parts whose bounding box diagonal is smaller
 
 
@@ -68,25 +67,36 @@ def components(T):
     return [T[roots == r] for r in np.unique(roots)]
 
 
-def wheel_wedges(T):
-    """Axle along local Y. Each wedge = all mesh points in a 7.5 deg sector
-    plus the axle line, so the union of hulls follows the tread exactly."""
-    V = T.reshape(-1, 3)
-    ang = np.arctan2(V[:, 0], V[:, 2]) % (2 * np.pi)
-    ymin, ymax = V[:, 1].min(), V[:, 1].max()
+def _ring_wedges(P, n):
+    """Split a ring-shaped solid (axis = local Y) into n convex annular sectors."""
+    ang = np.arctan2(P[:, 0], P[:, 2]) % (2 * np.pi)
+    step = 2 * np.pi / n
     out = []
-    step = 2 * np.pi / N_WEDGES
-    for k in range(N_WEDGES):
-        a0, a1 = k * step, (k + 1) * step
-        # include a little overlap so wedges share their boundary rays
-        sel = ((ang - a0) % (2 * np.pi) < step * 1.08) | ((a0 - ang) % (2 * np.pi) < step * 0.08)
-        P = V[sel]
-        r = np.hypot(P[:, 0], P[:, 2])
-        P = P[r > 0.6 * r.max()]                     # outer part only (tread, grousers, rim)
-        axis = np.array([[0, ymin, 0], [0, ymax, 0]])
-        hv = hull_vertices(np.vstack([P, axis]))
+    for k in range(n):
+        a0 = k * step
+        d = (ang - a0) % (2 * np.pi)
+        sel = (d <= step * 1.02) | (d >= 2 * np.pi - step * 0.02)
+        hv = hull_vertices(P[sel])
         if hv is not None:
             out.append(hv)
+    return out
+
+
+def wheel_pieces(T):
+    """Grousers (and any other small solid) -> one hull each; round solids
+    (rim, web, boss) -> annular sectors, so the gaps between grousers stay open."""
+    out = []
+    for comp in components(T):
+        P = np.unique(np.round(comp.reshape(-1, 3), 4), axis=0)
+        ang = np.degrees(np.arctan2(P[:, 0], P[:, 2])) % 360
+        coverage = len(np.unique(np.floor(ang / 5))) / 72.0          # share of 5 deg bins touched
+        if coverage > 0.8:
+            r = np.hypot(P[:, 0], P[:, 2]).max()
+            out += _ring_wedges(P, 48 if r > 43 else 12)   # rim fine, web / boss coarse
+        else:
+            hv = hull_vertices(P)
+            if hv is not None:
+                out.append(hv)
     return out
 
 
@@ -101,7 +111,7 @@ def main():
         off = np.array(L["mesh_origin"]) * 1000.0          # visual origin (mm), normally 0
         T = T + off
         if ln.startswith("wheel"):
-            hulls = wheel_wedges(T)
+            hulls = wheel_pieces(T)
         else:
             hulls = []
             for comp in components(T):

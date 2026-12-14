@@ -34,14 +34,16 @@ SOLREF = (0.010, 1.0)             # contact time constant (s) and damping ratio:
 SOLIMP = (0.9, 0.95, 0.001, 0.5, 2.0)
 
 # ---------------------------------------------------------------- wheels
-WHEEL_RADIUS = 0.05175   # to the grouser tips (CAD wheel OD 103.5 mm)
-RIM_RADIUS = 0.0455      # rim, under the grousers  ASSUMPTION (grouser 6 mm tall)
-WHEEL_HALF_WIDTH = 0.023 # 46 mm wide
+# wheel-lunar-v2 (PETG), dimensions measured in Fusion
+WHEEL_RADIUS = 0.0515    # to the grouser tips (OD 103 mm)
+RIM_RADIUS = 0.0445      # rim outer radius (rim 3 mm, grousers 7 mm tall)
+WHEEL_HALF_WIDTH = 0.035 # 70 mm tread
+TREAD_OFFSET = 0.0125    # tread centre is 12.5 mm outboard of the wheel link origin
 N_GROUSERS = 24
 GROUSER_THICK = 0.003    # 3 mm
 USE_GROUSERS = True      # primitive wheels only: False -> smooth cylinders
 USE_CAD_COLLISION = True # contact shapes built from the CAD meshes (collision/hulls.json, see make_collision.py)
-TRACK = 0.448            # wheel centre-to-centre, left to right
+TRACK = 0.473            # tread centre-to-centre, left to right (v2 wheels)
 
 # ---------------------------------------------------------------- drive motors
 # 37 mm 12 V metal gearmotor, 60 rpm version (decision 2026-12-13).
@@ -76,9 +78,9 @@ PAYLOADS = [
     ("drill_sampler", 3.71, (0.287, 0.0, 0.498), (0.06, 0.06, 0.15)),
     # battery behind the mid axle (recommended placement)
     ("battery", 1.50, (-0.150, 0.0, 0.200), (0.07, 0.05, 0.03)),
-    # electronics, wiring, sample box: the rest of the 18.14 kg design mass,
-    # placed to give the design CoG x = 56.6 mm
-    ("electronics_misc", 1.1125, (0.123, 0.0, 0.250), (0.06, 0.06, 0.03)),
+    # electronics, wiring, sample box: mass and x are computed in rover_model so the
+    # rover totals DESIGN_MASS with its CoG at DESIGN_XCG (None = computed)
+    ("electronics_misc", None, (None, 0.0, 0.250), (0.06, 0.06, 0.03)),
 ]
 DESIGN_MASS = 18.14
 DESIGN_XCG = 0.0566
