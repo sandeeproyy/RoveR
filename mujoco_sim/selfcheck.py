@@ -64,14 +64,19 @@ def main():
           f"{v:.3f} m/s, drift {sim.log[-1]['y']:.3f} m")
     print(f"       speed: {rate:.0f} steps/s ({rate * C.TIMESTEP:.1f}x real time)")
 
-    sim = RoverSim("block", height=0.06, x0=0.6)
+    # differential: lift the front-left wheel with a vertical force and check the rockers mirror
+    sim = RoverSim("flat")
     sim.settle(1.0)
-    sim.drive(C.DRIVE_SPEED)
-    sim.step(9.0)                     # long enough for the front-left wheel to climb the 60 mm block
+    i = RM.WHEELS.index("wheel_front_left")
+    sim.d.xfrc_applied[sim.wheel_body[i]] = [0, 0, 25.0, 0, 0, 0]
+    sim.log.clear()
+    sim.step(2.0)
+    sim.d.xfrc_applied[:] = 0
     rl = np.array([r["rocker_L"] for r in sim.log])
     rr = np.array([r["rocker_R"] for r in sim.log])
     check("differential: left rocker = -right rocker", np.max(np.abs(rl + rr)) < 0.3 and np.max(np.abs(rl)) > 1.0,
-          f"max rocker {np.max(np.abs(rl)):.2f} deg, max mismatch {np.max(np.abs(rl + rr)):.3f} deg")
+          f"front-left wheel lifted {1000 * (sim.wheel_pos_ground('wheel_front_left')[2] - C.WHEEL_RADIUS):.0f} mm, "
+          f"rocker {np.max(np.abs(rl)):.2f} deg, mismatch {np.max(np.abs(rl + rr)):.3f} deg")
 
     sim = RoverSim("terrain", kind="mare", seed=1)
     e = sim.info.get("hfield_check_err", 1)
