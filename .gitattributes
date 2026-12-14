@@ -6,3 +6,16 @@
 *.jpg binary
 *.dae binary
 *.stl binary
+
+# Documents, CAD and archives
+*.pdf binary
+*.docx binary
+*.pptx binary
+*.xlsx binary
+*.step binary
+*.STEP binary
+*.avi binary
+*.xz binary
+*.npz binary
+*.jpeg binary
+*.PNG binary

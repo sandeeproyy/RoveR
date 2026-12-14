@@ -112,9 +112,47 @@ def ground_xml(R=np.eye(3), friction=C.FRICTION_REGOLITH, size=30):
             f'friction="{friction} 0.005 0.0001" solref="{sr}" solimp="{si}"/>')
 
 
+def _track(fric):
+    """Driving test track for drive.py: obstacles one after another along +x."""
+    g = []
+    rock = f'material="obstacle" contype="2" conaffinity="1" condim="6" friction="{C.FRICTION_ROCK} 0.005 0.0001"'
+    soil = f'material="regolith" contype="2" conaffinity="1" condim="6" friction="{fric} 0.005 0.0001"'
+    yl = C.TRACK / 2
+    # 1) 50 mm block under the left wheels, 2) 80 mm full-width step up and down, 3) 100 mm block right
+    g.append(f'<geom name="t_block50" type="box" size="0.15 0.10 0.025" pos="1.65 {yl:.3f} 0.025" {rock}/>')
+    g.append(f'<geom name="t_step80" type="box" size="0.40 0.60 0.04" pos="3.4 0 0.04" {rock}/>')
+    g.append(f'<geom name="t_block100" type="box" size="0.15 0.10 0.05" pos="5.15 {-yl:.3f} 0.05" {rock}/>')
+    # 4) ramp up 20 deg to a 0.25 m platform, ramp down 25 deg
+    x, H, t = 6.5, 0.25, 0.2
+    for a_deg, up in ((20, True), (25, False)):
+        a = math.radians(a_deg)
+        L = H / math.sin(a)
+        if up:
+            x0, z0, ang = x, 0.0, a
+        else:
+            x0, z0, ang = x, H, -a
+        cx = x0 + L / 2 * math.cos(ang) + t / 2 * math.sin(ang)
+        cz = z0 + L / 2 * math.sin(ang) - t / 2 * math.cos(ang)
+        g.append(f'<geom type="box" size="{L / 2:.4f} 0.6 {t / 2}" pos="{cx:.4f} 0 {cz:.4f}" '
+                 f'euler="0 {-ang:.5f} 0" {soil}/>')
+        x += L * math.cos(a)
+        if up:
+            g.append(f'<geom type="box" size="0.6 0.6 {H / 2}" pos="{x + 0.6:.4f} 0 {H / 2}" {soil}/>')
+            x += 1.2
+    # 5) rock garden: half-buried rocks 50-140 mm
+    rng = np.random.default_rng(7)
+    for _ in range(26):
+        d = rng.uniform(0.05, 0.14)
+        px, py = rng.uniform(x + 1.0, x + 4.0), rng.uniform(-0.7, 0.7)
+        g.append(f'<geom type="ellipsoid" size="{d / 2:.3f} {d / 2 * rng.uniform(0.8, 1.2):.3f} {d / 2 * 0.8:.3f}" '
+                 f'pos="{px:.3f} {py:.3f} {d * 0.15:.3f}" {rock}/>')
+    return g
+
+
 def build(scene="flat", **kw):
     """Return (xml, info). Scenes:
         flat                            level regolith
+        track                           test track for drive.py (blocks, step, ramps, rocks)
         step        height, x0          full-width step at x0
         block       height, x0, length  block under the LEFT wheels only
         slope       angle_deg, heading  inclined plane; heading = 'up' | 'down' | 'cross'
@@ -130,6 +168,10 @@ def build(scene="flat", **kw):
 
     if scene == "flat":
         world.append(ground_xml(friction=fric))
+
+    elif scene == "track":
+        world.append(ground_xml(friction=fric))
+        world += _track(fric)
 
     elif scene in ("step", "block"):
         h = kw.get("height", 0.10)

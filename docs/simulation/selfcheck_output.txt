@@ -1,0 +1,17 @@
+MuJoCo 3.17.0, meshes in /home/claude/rover/cad_model/meshes
+[PASS] mesh folder found  /home/claude/rover/cad_model/meshes
+[PASS] CAD mass (URDF = Fusion export)  16.61 kg + payloads 2.00 kg = 18.61 kg
+       CoG = (54.1, -1.6, 254.8) mm
+[PASS] model compiles  0.5 s, with CAD meshes, 696 geoms, 17 dof
+[PASS] MuJoCo total mass = hand sum  18.61 kg
+[PASS] all six wheels on the ground  [7.06 3.65 4.26 7.1  3.73 4.34]
+[PASS] wheel loads add up to lunar weight  30.15 N vs 30.15 N
+[PASS] wheel loads vs hand calculation (+/-25 %)  sim F/M/R [7.08 3.69 4.3 ] N, hand [7.08 3.69 4.3 ] N
+[PASS] settles level  roll 0.00 deg, pitch 0.00 deg
+[PASS] drives straight at the commanded speed  0.149 m/s, drift -0.000 m
+       speed: 2845 steps/s (2.8x real time)
+[PASS] differential: left rocker = -right rocker  front-left wheel lifted 158 mm, rocker 8.15 deg, mismatch 0.003 deg
+[PASS] crater heightfield matches generator  error 0.1 mm
+[PASS] spawns on the terrain without falling through  6 wheels in contact
+
+ALL CHECKS PASSED

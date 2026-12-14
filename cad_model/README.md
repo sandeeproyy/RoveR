@@ -4,13 +4,17 @@ Exported from Fusion `ROVER_MASTER_REV00` on 2026-12-14 by a read-only script (t
 
 | File | What it is |
 |---|---|
-| `lunar_rover.urdf` | 13 links (12 moving + the stowed drill mast, fixed), masses and inertias from the CAD |
-| `meshes/<link>.stl` | All solids of one link, in millimetres, in the link frame |
+| `lunar_rover.urdf` | 13 links (12 moving + the stowed drill mast, fixed), masses and inertias from the CAD, one coloured visual per material, Gazebo Sim drive plugin |
+| `meshes/<link>__<material>.stl` | The solids of one link made of one material, in millimetres, in the link frame |
+| `parts_list.csv` | All 130 exported occurrences: link, material, number of bodies, mass, CoG |
+| `gazebo/` | Gazebo Sim model folder and a lunar test world with a 100 mm step |
 | `link_mass_properties.csv` | Mass, centre of mass and inertia (about the CoM) per link |
 | `fusion_export.py` | The Fusion script (run with the Fusion MCP / Scripts and Add-Ins): occurrence → link table, world-coordinate meshes and mass properties |
 | `fusion_export_build_links.py` | Turns that export into one mesh per link in its link frame + `links.json` |
 | `make_urdf.py` | Writes the URDF, meshes and CSV from `links.json` |
 | `import_lunar_rover.m` | MATLAB / Simscape Multibody import script |
+
+The full assembly as STEP is in [`../cad/step`](../cad/step): `ROVER_MASTER_REV00_as_built.step` and `ROVER_MASTER_REV00_improved_206mm_wheels.step` (the improved design from the design study; see `../docs/DESIGN_CHANGES.md`). The STEP files may include hidden (unused) components of the Fusion file.
 
 Re-export after a CAD change: run `fusion_export.py` in Fusion, then `python3 fusion_export_build_links.py` in the export folder, then `python3 make_urdf.py <export>/links` here and `python3 ../mujoco_sim/make_collision.py`.
 
@@ -48,3 +52,29 @@ Left out of the export: `bearing-61805:2` (floating 580 mm in front of the rover
 | wheel_*_joint (6) | continuous about +Y | — | effort 3.9 N·m (stall), 6.28 rad/s (60 rpm) |
 
 Wheel collisions in the URDF are cylinders (r = 51.5 mm, w = 70 mm). The MuJoCo model collides with convex pieces cut from the CAD meshes instead (`../mujoco_sim/make_collision.py`), including each of the 24 grousers.
+
+## Material colours
+Each part is drawn in the colour of its CAD material, the same as the appearances in Fusion:
+
+| Material | Colour |
+|---|---|
+| 6063-T5 extrusions | silver |
+| 6061 brackets | light blue |
+| 5052-H32 plates and covers | sage |
+| steel | dark grey |
+| stainless steel | warm grey |
+| brass | gold |
+| ABS | orange |
+| PA12-CF wheels | black |
+| motors | red |
+
+## Gazebo Sim
+```bash
+cd gazebo
+gz sdf -p ../lunar_rover.urdf > lunar_rover/model.sdf     # convert URDF -> SDF
+cp -r ../meshes lunar_rover/                              # meshes beside model.sdf
+export GZ_SIM_RESOURCE_PATH=$PWD
+gz sim test_world.sdf
+gz topic -t /cmd_vel -m gz.msgs.Twist -p 'linear: {x: 0.15}'   # drive forward (skid steer)
+```
+If your Gazebo version ignores `<mimic>`, the two rockers move independently (no differential). MuJoCo models the differential exactly.

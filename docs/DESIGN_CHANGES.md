@@ -1,7 +1,10 @@
 # Change log: CAD export, Fusion appearance, simulation and design study (2026-12-14)
 
 ## 1. What was changed in the Fusion design (ROVER_MASTER_REV00)
-- **Appearances only.** Every visible body has an appearance named `RoveR material - <material>`, one colour per material:
+- **Wheels 206 mm (improved design).** Each of the six wheel components has a new timeline feature, `wheel-206mm-scale`. It scales the wheel 2× radially about the axle; the width and the 70 mm tread are unchanged. Each wheel also has a hidden sketch, `wheel-scale-centre`, holding the scale point. A straight 2× scale makes each wheel 535 g in PA12-CF. To go back to the 103 mm wheels, suppress or delete those features.
+- **User parameter** `drill_feed_thrust_limit_N = 10` (Modify → Change Parameters).
+- **STEP exports** of both versions: `cad/step/ROVER_MASTER_REV00_as_built.step` (scale features suppressed) and `cad/step/ROVER_MASTER_REV00_improved_206mm_wheels.step`.
+- **Appearances.** Every visible body has an appearance named `RoveR material - <material>`, one colour per material:
 
   | Material | Colour |
   |---|---|
@@ -16,7 +19,7 @@
   | gearmotors, stepper, servo | red |
 
 - Removed: the old `Aluminum - Cast` appearance overrides on `bogie-link:1` and `bogie-link(Mirror):1`, and 42 face overrides on steel parts. The viewport is set to *Shaded* without edges (with edges on, the T-slot extrusions look black).
-- No geometry, joints or materials were changed. **The document was left unsaved:** check it and save it yourself.
+- No joints or materials were changed. **The document was left unsaved:** check it and save it yourself.
 
 Found in the CAD (not fixed):
 - `bearing-61805:2` sits 580 mm in front of the rover (x 580, y −410 mm).
@@ -39,7 +42,7 @@ Found in the CAD (not fixed):
 | 30° slope up / down | **FAIL**: slides back / slides down (25° is fine) |
 | 30° cross slope | drives across, but a wheel unloads |
 | Parked on 30° | **FAIL**: creeps about 0.2 m in 2 s |
-| Crater traverse (mare + highland, 6 runs) | PASS, all reached the goal |
+| Crater traverse (mare + highland, 6 runs) | 5 of 6 reached the goal (highland seed 3 got stuck) |
 | Drilling with 74 N thrust | **FAIL**: a wheel lifts at 14.4 N (rover weighs 30 N on the Moon) |
 
 ## 4. Design study (`mujoco_sim/design_study.py`)
@@ -66,20 +69,26 @@ What this shows:
 Changes:
 1. **Wheels 206 mm diameter** (2× the current 103 mm), same 70 mm tread, 24 grousers 14 mm tall. Mass assumed 570 g per wheel, scaled with area: a printed spoked wheel can be lighter. The CAD check found no clash with the rockers, bogies or chassis. Ground clearance increases by 52 mm.
 2. **Drill feed thrust limited to 10 N** with the feed motor's current limit (it was 74 N, an Earth value). Drill only on slopes ≤ 15°.
-3. Kept: 60 rpm motors (peak 1.53 N·m, 39 % of stall, at the 100 mm step), track, drive speed. No ballast.
+3. Drive speed capped at 0.32 m/s in software. The 60 rpm motors with 206 mm wheels could reach 0.65 m/s; MR-07 asks for ≤ 0.35 m/s.
+4. Kept: 60 rpm motors (peak 1.53 N·m, 39 % of stall, at the 100 mm step), track, test speed 0.15 m/s. No ballast.
 
 | Requirement | As built | Improved |
 |---|---|---|
 | 100 mm step / one-side block | FAIL (50 mm) | **PASS** (100 mm, also on loose regolith μ 0.45) |
 | Drilling stable | FAIL (74 N) | **PASS** (10 N limit; safe ≥ 11.6 N on 0–15°) |
-| Crater traverse | PASS | PASS (6/6), about 61 mWh/m vs 50 |
+| Crater traverse | 5/6 | **6/6**, 60–69 mWh/m vs 49–66 |
 | 30° slope up / down / parked | FAIL | FAIL on μ 0.6; PASS if the soil gives μ ≥ 0.7 |
 | Steepest slope driven up and down (μ 0.6) | 25° | 25° |
 
-Side effect: the CoG is 52 mm higher, so the cross-slope tip angle drops from about 43° to 38° (still above 30°).
+Side effect: the CoG is 27 mm higher (254.8 → 281.7 mm), so the sideways static tip angle drops from 42.9° to 40.0°. That is exactly the MR-05 limit. Widen the track by about 40 mm for margin.
+
+Requirement-by-requirement status: `docs/requirements/requirements_vs_simulation.md`.
 
 ## 6. To do in Fusion if you adopt the improved design
 - Scale `wheel-lunar-v2` to Ø206 mm and redesign the spokes to keep each wheel at about 300–400 g.
 - Set the feed current limit on the NEMA17 driver for about 10 N of thrust.
 - Fix `bearing-61805:2` and the *Generic* bolts. Decide the wheel material (PA12-CF in the CAD vs PETG in the FEA).
 - Add the battery and electronics as bodies, so the model doesn't need lumped masses.
+
+## 7. Driving it yourself
+`mujoco_sim/drive.py` drives the rover with an Xbox controller (pygame; Windows and Linux) or the keyboard. It runs on a test track with a 50 mm block, an 80 mm step, a 100 mm block, 20°/25° ramps and a rock garden, as well as the other scenes. Run `python drive.py --design improved` for the 206 mm wheels. Live telemetry shows in the viewer, and the controller rumbles when the pitch or roll passes 25° or a wheel leaves the ground.

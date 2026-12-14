@@ -7,19 +7,29 @@ Tests the real rover, built from the Fusion CAD export in [`../cad_model`](../ca
 | **Obstacle** | Drives into a full-width step and a block under the left wheels only (tests the differential), 20–120 mm (plus loose-regolith and high-grip-rock sensitivity runs) | cleared / stuck, peak motor torque (% of stall), body pitch, rocker and bogie angles, wheel loads |
 | **Slope** | Parks on 0–35° regolith (brake hold), then drives up, down and across | speed, slip, motor torque vs rated and stall, lowest wheel load (tip margin), parked creep |
 | **Traverse** | 24 × 24 m crater and rock fields ("mare" and "highland", 3 seeds each), A* path, pure-pursuit driving | reached goal / stuck / tipped, path maps, pitch and roll, slip, energy per metre |
-| **Drill** | Parked on 0–30°, auger thrust ramped 0 → 74 N with 1 N·m reaction torque | thrust at which a wheel lifts, the rover slides or tips |
+| **Drill** | Parked on 0–30°, auger thrust ramped 0 → 74 N with 1 N·m reaction torque | thrust at which a wheel lifts, the rover slides or tips; checked against the feed-thrust limit |
 
 The lunar environment: gravity 1.62 m/s², black sky, low sun with hard shadows, regolith friction μ = 0.6 (loose case 0.45), rocks μ = 0.8, procedural craters (power-law sizes, raised rims) and rocks (exponential sizes). All numbers are in [`config.py`](config.py).
 
-## Set up (Ubuntu 22.04)
+## Set up
 
+**Windows (Anaconda Prompt)**
+```bat
+git clone https://github.com/sandeeproyy/RoveR.git
+cd RoveR\mujoco_sim
+pip install -r requirements.txt
+python selfcheck.py
+```
+
+**Ubuntu 22.04**
 ```bash
 sudo apt install -y python3-venv python3-pip
-cd RoveR/mujoco_sim
+git clone https://github.com/sandeeproyy/RoveR.git && cd RoveR/mujoco_sim
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python3 selfcheck.py            # must end with "ALL CHECKS PASSED"
+python3 selfcheck.py             # must end with "ALL CHECKS PASSED"
 ```
+(Until pull request #1 is merged, add `-b cad-model-and-mujoco-sim` to `git clone`.)
 
 `selfcheck.py` confirms the model builds and weighs what the CAD says (16.61 kg + 2.0 kg battery and electronics = 18.61 kg), that the rover settles on all six wheels with the hand-calculated wheel loads, that the differential works, and that the crater terrain loads correctly. If anything fails, send its output.
 
@@ -40,16 +50,37 @@ Results go to `results/`:
 
 Rendered snapshots need OpenGL. On a desktop session this works as is; over SSH or without a display use `MUJOCO_GL=egl python3 run_tests.py` (NVIDIA driver), or add `--no-images`.
 
-## Drive it yourself
+## Drive it yourself (Xbox controller or keyboard)
+
+Plug in or pair the Xbox controller before starting (`pygame` from requirements.txt reads it; Windows and Linux use the same button layout).
 
 ```bash
-python3 drive.py                                        # mare crater field
-python3 drive.py --scene terrain --kind highland --seed 2
-python3 drive.py --scene terrain --auto                 # watch it follow the A* path
-python3 drive.py --scene step --height 0.12
-python3 drive.py --scene slope --angle 30 --heading cross
+python drive.py                                  # test track: 50 mm block, 80 mm step, 100 mm block, 20/25 deg ramps, rocks
+python drive.py --design improved                # same with the 206 mm wheels
+python drive.py --scene terrain --kind highland --seed 2
+python drive.py --scene terrain --auto           # watch it follow the A* path (Start toggles it)
+python drive.py --scene step --height 0.10
+python drive.py --scene slope --angle 30 --heading cross
 ```
-Arrow keys drive, Space stops, B parks (brakes), R resets. Telemetry (speed, pitch, roll, rocker angle, slip, power, lowest wheel load) prints in the terminal.
+
+| Xbox control | Action |
+|---|---|
+| Right trigger / Left trigger | forward / reverse (analog) |
+| Left stick | up/down also drives, left/right steers (skid steer) |
+| A | park brake on / off |
+| B | stop |
+| X | reset to the start |
+| Y | camera: chase → side → free mouse |
+| LB / RB | lower / raise the speed limit (top 0.32 m/s) |
+| Start | auto-drive along the planned path (terrain scenes) |
+
+Keyboard: arrow keys drive, Space stops, B parks, R resets. Live telemetry (mode, speed, pitch, roll, rocker and bogie angles, slip, power, highest wheel torque as % of stall, lowest wheel load) is shown in the viewer and printed in the terminal; the controller rumbles when pitch or roll passes 25° or a wheel leaves the ground.
+
+Linux: if the controller is not found, check that `ls /dev/input/js*` shows it (Xbox One/Series over Bluetooth needs the `xpadneo` driver). Windows: wired or Xbox Wireless Adapter/Bluetooth all work through XInput.
+
+## Two designs
+
+`--design as_built` (default) is the Fusion master exactly. `--design improved` applies the design-study changes listed in `config.DESIGN_CHANGES` (206 mm wheels, 10 N drill thrust limit, 0.32 m/s speed cap). The same option works for `run_tests.py`, which then writes to `results_improved/`. `design_study.py` reruns the failing tests for each candidate change (speed, ballast, wheel size, soil traction).
 
 ## How the model is built
 
