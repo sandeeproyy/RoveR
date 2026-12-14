@@ -88,16 +88,31 @@ def run_obstacles(heights=(0.04, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16), kinds=("st
             target_rear = sim.info["clear_rear_x"]
             state = dict(best=-1e9, t_best=sim.d.time, result="timeout")
 
+            state["zfl"] = 0.0
+            state["zfr"] = 0.0
+            state["yaw"] = 0.0
+
             def cb(s):
                 if s.tipped():
                     state["result"] = "tipped"
                     return True
+                _, _, _, yaw = s.frame()
+                state["yaw"] = max(state["yaw"], abs(yaw))
+                s.drive(speed, -0.05 * yaw)                     # heading hold (yaw in deg -> rad/s)
+                if abs(yaw) > 20:
+                    state["result"] = "turned away"
+                    return True
+                state["zfl"] = max(state["zfl"], s.wheel_pos_ground("wheel_front_left")[2])
+                state["zfr"] = max(state["zfr"], s.wheel_pos_ground("wheel_front_right")[2])
+                climbed_l = state["zfl"] > C.WHEEL_RADIUS + 0.5 * h
+                climbed_r = state["zfr"] > C.WHEEL_RADIUS + 0.5 * h
                 rear = s.wheel_pos_ground("wheel_rear_left")[0]
                 if kind == "step":
                     rr = s.wheel_pos_ground("wheel_rear_right")
-                    ok = rear > target_rear and rr[0] > target_rear and rr[2] > h + 0.6 * C.WHEEL_RADIUS
+                    ok = climbed_l and climbed_r and rear > target_rear and rr[0] > target_rear \
+                        and rr[2] > h + 0.6 * C.WHEEL_RADIUS
                 else:
-                    ok = rear > target_rear
+                    ok = climbed_l and rear > target_rear
                 if ok:
                     state["result"] = "cleared"
                     return True
@@ -113,12 +128,14 @@ def run_obstacles(heights=(0.04, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16), kinds=("st
             name = f"{kind}_{int(round(h * 1000))}mm{tag}"
             sim.save_csv(out / f"{name}.csv")
             row = dict(kind=kind, height_mm=round(h * 1000), friction=friction, result=state["result"],
-                       stuck_at_x=round(state["best"], 3), **_summ(sim, skip=2.5))
+                       stuck_at_x=round(state["best"], 3), max_yaw_deg=round(state["yaw"], 1),
+                       front_wheel_rise_mm=round(1000 * (max(state["zfl"], state["zfr"]) - C.WHEEL_RADIUS), 1),
+                       **_summ(sim, skip=2.5))
             if snapshots and abs(h - 0.10) < 1e-6:
                 row["image"] = _snapshot(sim, out / f"{name}.png")
             rows.append(row)
-            print(f"  obstacle {kind:5s} {h * 1000:4.0f} mm  mu={friction}: {state['result']:8s} "
-                  f"peak torque {row['max_motor_torque_Nm']:.2f} N.m, max pitch {row['max_abs_pitch_deg']:.1f} deg")
+            print(f"  obstacle {kind:5s} {h * 1000:4.0f} mm  mu={friction}: {state['result']:11s} "
+                  f"front wheel rose {row['front_wheel_rise_mm']:5.1f} mm, yaw {row['max_yaw_deg']:4.1f} deg, peak torque {row['max_motor_torque_Nm']:.2f} N.m, max pitch {row['max_abs_pitch_deg']:.1f} deg")
     return rows
 
 
