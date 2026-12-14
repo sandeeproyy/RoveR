@@ -95,6 +95,23 @@ DRILL_TORQUE_STALL = 1.0          # N*m, 300 rpm auger motor stall
 # design value; improved: limited to what the rover's lunar weight can react (drill test).
 DRILL_THRUST_LIMIT = 10.0 if DESIGN == "improved" else DRILL_THRUST_MAX
 
+# Drill mechanism (cad_model/split_drill.py): mast fold, lead-screw feed, auger spin, chute
+MAST_KP, MAST_KV, MAST_TORQUE = 300.0, 10.0, 20.0     # fold worm gearmotors: stiff, non-back-drivable
+MAST_RATE = 0.25                  # rad/s fold / deploy speed
+FEED_KP, FEED_KV = 20000.0, 300.0  # lead screw + NEMA17 position loop; force limited to DRILL_THRUST_LIMIT
+FEED_SPEED = 0.010                # m/s max feed (Tr8x2 lead screw, 300 rpm)
+AUGER_SPEED = 31.4                # rad/s (300 rpm)
+AUGER_KV = 0.05                   # N*m per rad/s
+CHUTE_KP, CHUTE_KV, CHUTE_TORQUE = 0.5, 0.02, 0.2   # MG90S servo
+AUGER_LENGTH = 0.265              # m, carriage underside to auger tip
+# Soil model for the auger (rigid ground can't be drilled). ASSUMPTION - tune with tests in simulant:
+SOIL_F0 = 1.0                     # N to start penetrating with the auger turning
+SOIL_K = 30.0                     # N per m of depth (packed regolith gets harder with depth)
+SOIL_C = 400.0                    # N*s/m, rate resistance (sets the penetration speed)
+SOIL_NOSPIN = 6.0                 # resistance x6 when the auger is not turning
+SOIL_WITHDRAW = 0.5               # N, friction pulling the auger out
+SOIL_T0, SOIL_TK = 0.05, 2.0      # auger torque: N*m + N*m per m of depth
+
 DESIGN_CHANGES = {
     "as_built": [],
     "improved": [

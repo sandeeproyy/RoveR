@@ -216,6 +216,9 @@ def rover_parts(use_meshes=True):
             ax = _fmt(j["axis"])
             if j["type"] == "continuous":
                 s.append(f'{indent}  <joint name="{jn}" type="hinge" axis="{ax}" damping="0.02"/>')
+            elif j["type"] == "prismatic":
+                s.append(f'{indent}  <joint name="{jn}" type="slide" axis="{ax}" limited="true" '
+                         f'range="{j["lower"]:.6f} {j["upper"]:.6f}" damping="5" armature="0.01"/>')
             else:
                 lo, hi = j["lower"], j["upper"]
                 if jn.startswith("rocker"):
@@ -238,7 +241,7 @@ def rover_parts(use_meshes=True):
                 mat = f'mat_{v["material"]}' if v["rgba"] else "frame"
                 s.append(f'{indent}  <geom class="vis" type="mesh" mesh="m_{link}_{k}" material="{mat}"/>')
         # collision shapes: CAD-derived convex pieces if available, else primitives
-        if hulls and link in hulls:
+        if hulls and link in hulls and link != "drill_auger":        # the auger meets the soil model, not the ground
             cls = "wheel" if link.startswith("wheel") else "arm"
             for k in range(len(hulls[link])):
                 s.append(f'{indent}  <geom class="{cls}" type="mesh" mesh="c_{link}_{k}"/>')
@@ -283,6 +286,19 @@ def rover_parts(use_meshes=True):
         act.append(f'<general name="m_{w}" joint="{w}_joint" gaintype="fixed" biastype="affine" '
                    f'gainprm="{C.WHEEL_KV}" biasprm="0 0 {-C.WHEEL_KV}" '
                    f'forcelimited="true" forcerange="{-C.MOTOR_STALL_TORQUE} {C.MOTOR_STALL_TORQUE}"/>')
+    if "drill_feed_joint" in joints:          # drill sampler mechanism (see config: drill)
+        act.append(f'<general name="a_mast" joint="mast_fold_joint" gaintype="fixed" biastype="affine" '
+                   f'gainprm="{C.MAST_KP}" biasprm="0 {-C.MAST_KP} {-C.MAST_KV}" forcelimited="true" '
+                   f'forcerange="{-C.MAST_TORQUE} {C.MAST_TORQUE}"/>')
+        act.append(f'<general name="a_feed" joint="drill_feed_joint" gaintype="fixed" biastype="affine" '
+                   f'gainprm="{C.FEED_KP}" biasprm="0 {-C.FEED_KP} {-C.FEED_KV}" forcelimited="true" '
+                   f'forcerange="{-C.DRILL_THRUST_LIMIT} {C.DRILL_THRUST_LIMIT}"/>')
+        act.append(f'<general name="a_auger" joint="drill_auger_joint" gaintype="fixed" biastype="affine" '
+                   f'gainprm="{C.AUGER_KV}" biasprm="0 0 {-C.AUGER_KV}" forcelimited="true" '
+                   f'forcerange="{-C.DRILL_TORQUE_STALL} {C.DRILL_TORQUE_STALL}"/>')
+        act.append(f'<general name="a_chute" joint="chute_joint" gaintype="fixed" biastype="affine" '
+                   f'gainprm="{C.CHUTE_KP}" biasprm="0 {-C.CHUTE_KP} {-C.CHUTE_KV}" forcelimited="true" '
+                   f'forcerange="{-C.CHUTE_TORQUE} {C.CHUTE_TORQUE}"/>')
     actuators = "\n    ".join(act)
 
     eq = []

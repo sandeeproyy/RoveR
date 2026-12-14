@@ -92,3 +92,17 @@ Requirement-by-requirement status: `docs/requirements/requirements_vs_simulation
 
 ## 7. Driving it yourself
 `mujoco_sim/drive.py` drives the rover with an Xbox controller (pygame; Windows and Linux) or the keyboard. It runs on a test track with a 50 mm block, an 80 mm step, a 100 mm block, 20°/25° ramps and a rock garden, as well as the other scenes. Run `python drive.py --design improved` for the 206 mm wheels. Live telemetry shows in the viewer, and the controller rumbles when the pitch or roll passes 25° or a wheel leaves the ground.
+
+## 8. Drill mechanism in the simulation
+`cad_model/split_drill.py` splits the drill sampler into its moving parts, using the CAD bodies and the Fusion masses:
+- **Mast:** 2.27 kg, hinge on the fold-gearmotor axis at x 266.7, z 320 mm; folds back 90° onto the mast rest.
+- **Carriage:** 0.90 kg, slides 525 mm on the lead screw; at the bottom the auger tip is 149 mm below the ground.
+- **Auger:** 0.23 kg, 300 rpm, 1 N·m.
+- **Sample chute:** MG90S servo; under the auger or swung away. The swing direction is an assumption, because the CAD has no joint for it.
+
+Each part has its own actuator, with the design's interlocks (MR-25). A regolith model resists the auger:
+- 1 N plus 30 N per metre of depth, six times more when the auger isn't turning;
+- plus 400 N·s/m rate resistance;
+- torque 0.05 N·m plus 2 N·m per metre of depth.
+
+These soil values are assumptions to be tuned in simulant tests. The reaction goes back through the lead screw into the rover. A headless check drilled to 149 mm: soil force 6.3 N, auger torque 0.7 N·m, and the wheels stay down. With the auger stopped and the as-built 74 N limit, the feed lifts a front wheel. The campaign results in `docs/simulation/` were produced with the drill as one fixed part; the mast is now held by a stiff servo, so they still apply.
