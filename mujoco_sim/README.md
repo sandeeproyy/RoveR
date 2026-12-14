@@ -87,7 +87,7 @@ python drive.py --scene slope --angle 30 --heading cross
 | Start | auto-drive along the planned path (terrain scenes) |
 | **Right stick up / down** | **drill: raise / lower the auger (lead-screw feed)** |
 | **Right-stick click or D-pad right** | **auger on / off (300 rpm)** |
-| **D-pad left** | **sample chute: under the auger ↔ swung away** |
+| **D-pad left** | **sample chute: under the auger ↔ tilted away (−50°, CAD limit)** |
 | **D-pad down / up** | **fold the mast back / deploy it** |
 
 Keyboard drill keys: J lower, U raise (press again to stop), K auger, C chute, M mast.
@@ -107,7 +107,7 @@ Linux: if the controller is not found, check that `ls /dev/input/js*` shows it (
 - [`rover_model.py`](rover_model.py) reads `cad_model/lunar_rover.urdf` at run time, so a new Fusion export is picked up automatically.
 - **Differential:** exact equality constraints, left rocker = −right rocker and gear = ½ × right rocker.
 - **Rocker limits** ±8° (dome-nut clearance); bogie limits −24° / +31°.
-- **Geometry and masses:** every visible solid of the Fusion master `ROVER_MASTER_REV00`, grouped by the part it moves with; masses and inertias from Fusion with the CAD materials. The drill sampler (3.41 kg) is split into its moving parts by `cad_model/split_drill.py`: mast (2.27 kg, folds about the fold gearmotors), carriage (0.90 kg, slides on the Tr8×2 lead screw, 525 mm travel), auger (0.23 kg, spins) and sample chute (servo).
+- **Geometry and masses:** every visible solid of the Fusion master `ROVER_MASTER_REV00`, grouped by the part it moves with; masses and inertias from Fusion with the CAD materials. The drill sampler (3.41 kg) is split into its moving parts by `cad_model/split_drill.py`: mast (2.27 kg, folds about the fold gearmotors), carriage (0.90 kg, slides on the Tr8×2 lead screw, 525 mm travel), auger (0.23 kg, spins) and sample chute (servo, 0 to −50°); the joint axes and limits match the CAD joints `mast-fold`, `drill-feed-slider`, `auger-spin` and `chute-tilt`.
 - **Wheels:** wheel-lunar-v2 from the CAD: 103 mm over the grousers, 70 mm tread, 24 grousers 7 mm tall.
 - **Collisions:** convex pieces cut from the CAD meshes (`make_collision.py` → `collision/hulls.json`): one per bar, bracket, motor and plate, one per grouser, and the wheel rim in 48 sectors. Re-run `make_collision.py` after a CAD re-export.
 - **Motors:** 60 rpm 37 mm gearmotors. Speed loop with the DC torque–speed limit (stall 3.9 N·m, no-load 60 rpm); current and power from a linear current–torque model. Parking holds each wheel with a position servo (non-back-drivable gearbox).

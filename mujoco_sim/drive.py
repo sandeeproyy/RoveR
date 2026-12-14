@@ -307,7 +307,7 @@ def main():
             elif k == ord("K"):
                 D["spin"] = not D["spin"]
             elif k == ord("C"):
-                D["chute"] = 0.0 if D["chute"] < -0.1 else -1.5708
+                D["chute"] = 0.0 if D["chute"] < -0.1 else C.CHUTE_AWAY
             elif k == ord("M"):
                 D["mast"] = 0.0 if D["mast"] < -0.1 else -1.5708
 
@@ -337,7 +337,7 @@ def main():
                     if "RS" in pressed or "RIGHT" in pressed:
                         D["spin"] = not D["spin"]
                     if "LEFT" in pressed:
-                        D["chute"] = 0.0 if D["chute"] < -0.1 else -1.5708
+                        D["chute"] = 0.0 if D["chute"] < -0.1 else C.CHUTE_AWAY
                     if "DOWN" in pressed:
                         D["mast"] = -1.5708
                     if "UP" in pressed:
@@ -401,7 +401,7 @@ def main():
                         f"min wheel load {min(fn):.1f} N" + ("   <- WHEEL OFF THE GROUND" if min(fn) < 0.05 else ""))
                 if sim.has_drill:
                     D = sim.drill
-                    text += (f"\n-- drill --\nmast {r['mast_deg']:+5.0f} deg   chute {'away' if r['chute_deg'] < -80 else ('under auger' if r['chute_deg'] > -10 else 'moving')}\n"
+                    text += (f"\n-- drill --\nmast {r['mast_deg']:+5.0f} deg   chute {'away' if r['chute_deg'] < -45 else ('under auger' if r['chute_deg'] > -10 else 'moving')}\n"
                              f"auger {'ON' if D['spin'] else 'off'} {r['auger_rpm']:4.0f} rpm  {r['auger_torque_Nm']:.2f} N.m\n"
                              f"feed {r['drill_feed_mm']:6.0f} mm   depth {r['drill_depth_mm']:5.0f} mm\n"
                              f"thrust {r['drill_thrust_N']:5.1f} N (limit {C.DRILL_THRUST_LIMIT:.0f})" +

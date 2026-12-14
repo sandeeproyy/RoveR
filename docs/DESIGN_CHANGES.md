@@ -98,7 +98,7 @@ Requirement-by-requirement status: `docs/requirements/requirements_vs_simulation
 - **Mast:** 2.27 kg, hinge on the fold-gearmotor axis at x 266.7, z 320 mm; folds back 90° onto the mast rest.
 - **Carriage:** 0.90 kg, slides 525 mm on the lead screw; at the bottom the auger tip is 149 mm below the ground.
 - **Auger:** 0.23 kg, 300 rpm, 1 N·m.
-- **Sample chute:** MG90S servo; under the auger or swung away. The swing direction is an assumption, because the CAD has no joint for it.
+- **Sample chute:** MG90S servo; under the auger (0°) or tilted away (−50°), as the CAD joint `chute-tilt` defines it. The feed slide (526 mm) and mast fold (0 to −90°) also match the CAD joints `drill-feed-slider` and `mast-fold`.
 
 Each part has its own actuator, with the design's interlocks (MR-25). A regolith model resists the auger:
 - 1 N plus 30 N per metre of depth, six times more when the auger isn't turning;
@@ -106,3 +106,37 @@ Each part has its own actuator, with the design's interlocks (MR-25). A regolith
 - torque 0.05 N·m plus 2 N·m per metre of depth.
 
 These soil values are assumptions to be tuned in simulant tests. The reaction goes back through the lead screw into the rover. A headless check drilled to 149 mm: soil force 6.3 N, auger torque 0.7 N·m, and the wheels stay down. With the auger stopped and the as-built 74 N limit, the feed lifts a front wheel. The campaign results in `docs/simulation/` were produced with the drill as one fixed part; the mast is now held by a stiff servo, so they still apply.
+
+## 9. CAD fixes and Fusion project layout (14 Dec 2026, ROVER_MASTER_REV00 v34)
+Saved in Fusion as version 34; the version note lists these changes.
+
+**Fixed in the master:**
+- **Missing bearing:** the right-front axle bracket now has its second 61805 bearing (`bearing-61805:13`, y = −213 mm, mirroring the left side). The bracket's broken rigid group is rebuilt with both bearings.
+- **Left wheels:** the visible v2 left wheels have their own revolute joints to the motors (`left-*-wheel-v2`). Before, they only turned through the hidden old mirror wheels.
+- **Bolt material:** the two mirrored L-bolts were "Generic" and are now stainless steel.
+- **Battery pack:** 3S, 140 × 100 × 60 mm, 1.50 kg, on the base plate at x −134 mm.
+- **Electronics box:** 110 × 80 × 30 mm, 0.50 kg, above the battery.
+- Both boxes are rigid to the chassis, and an interference check against all nearby parts is clean. The simulation's lumped masses now use these positions (`config.PAYLOADS`).
+- **Earlier the same day:** material colour appearances, 206 mm wheels (`wheel-206mm-scale`) and the user parameter `drill_feed_thrust_limit_N = 10`.
+
+**Left as they were, on purpose:**
+- **Hidden leftover parts:** the old mirror wheels, 6 motor brackets and the empty "Motor". Deleting them breaks history features: `MirrorComponent1` uses them as its source, and `Plane5`, `CutPasteBodies12` and two rigid groups reference them. Both deletion attempts were undone.
+- **`Sketch8` warning:** a projected edge it references is lost. It already existed before these changes.
+- **Out-of-date differential:** the master uses version 4 of the differential "Assembly", while version 9 exists. Updating could change the differential geometry, so that decision is left to the team.
+
+**Fusion project "Default Project", new layout:**
+
+| Folder | Files |
+|---|---|
+| `00_Master_Assembly` | ROVER_MASTER_REV00 |
+| `01_Chassis` | chassis, bearing-housing, housing cover, L-clamp, diff-chassis-fixture, body |
+| `02_Suspension` | right-/lef-suspension, revolute link, pipe, CONNECTOR-SHAFT, clamps, motor-bracket, Motor |
+| `03_Wheels` | wheel (early design) |
+| `04_Differential` | Assembly (bevel gears), Differential Pivot Assembly, diff, diff pipe, diff-housing, NUT-diff, screw-diff-pivot, differential-bar, df-bar-clamp |
+| `05_Drill_Sampler` | final drill assembly (×2), drill to rover mount, collection chamber (+ clamp) |
+| `06_Purchased_Parts` | bearings (626ZZ, R12ZZ, 6005), HSS6-50, L-bolt, M5 dome nut, M5×12, shoulder screws |
+| `07_Drawings` | chassis Drawing, chassis Drawing (old, suspension study), right-suspension Drawing, wheel Drawing |
+| `08_FEA_Studies` | FEA_bearing_housing, FEA_chassis_study, FEA_pinion, FEA_rocker, FEA_wheel |
+| `99_Archive_unused` | unused duplicates (626-ZZ, Differential Pivot Assembly v1), Science_Module_for_2018_Mars_Rover (reference) |
+
+Files were only moved, not deleted or renamed, except the older duplicate chassis drawing, which was relabelled. Fusion links files by ID, so every assembly reference still resolves.

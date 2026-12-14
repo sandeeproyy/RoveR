@@ -10,7 +10,8 @@ drill can be operated in the simulation:
                      -0.525 m = bottom (auger tip about 150 mm below the ground)
   drill_auger     25 mm auger -> spins about its axis (drill_auger_joint)
   drill_chute     transfer chute + servo horn -> hinge about the servo pivot pin
-                  (chute_joint): 0 = under the auger (CAD pose), -90 deg = swung up and away
+                  (chute_joint, CAD joint "chute-tilt"): 0 = under the auger (CAD pose),
+                  -50 deg = tilted away (CAD limit)
 
 Body groups, masses and the joint positions come from the Fusion master (body list of
 drill-sampler:1, mast-fold joint at the fold gearmotors, pivot pin of the chute servo).
@@ -192,7 +193,7 @@ def main():
   <joint name="chute_joint" type="revolute">
     <parent link="drill_mast"/><child link="drill_chute"/>
     <origin xyz="{f(rel(PIVOT_CHUTE, PIVOT_MAST))}" rpy="0 0 0"/><axis xyz="0 1 0"/>
-    <limit lower="-1.5708" upper="0" effort="0.2" velocity="5.0"/>
+    <limit lower="-0.872665" upper="0" effort="0.2" velocity="5.0"/>
     <dynamics damping="0.002" friction="0.0"/>
   </joint>"""
     # replace the old link and its fixed joint

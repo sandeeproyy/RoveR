@@ -178,7 +178,7 @@ class RoverSim:
             msg = "chute moves only with the auger at the top"
         # feed: lead screw position loop driven by a speed command (no wind-up)
         v = max(-C.FEED_SPEED, min(C.FEED_SPEED, D["feed"]))
-        if v < 0 and (q["chute"] > -1.3 or abs(q["mast"]) > 0.03):
+        if v < 0 and (q["chute"] > C.CHUTE_AWAY + 0.08 or abs(q["mast"]) > 0.03):
             v = 0.0
             msg = "swing the chute away (and deploy the mast) before lowering the auger"
         tgt = D["feed_target"] + v * C.CONTROL_DT
