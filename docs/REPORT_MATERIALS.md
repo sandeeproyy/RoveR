@@ -1,5 +1,7 @@
 # Report materials: where everything is
 
+To have another AI write the report, use [`REPORT_GENERATION_PROMPT.md`](REPORT_GENERATION_PROMPT.md).
+
 This is an index for writing the final project report ("Design, development and experimental investigation of a lunar regolith sampling rover", Group G-10). It follows the chapters planned in the first progress report. The FEA results of the CAD parts are not in this repository yet; they are added separately.
 
 ## 1. Introduction, literature review, problem definition, objectives
