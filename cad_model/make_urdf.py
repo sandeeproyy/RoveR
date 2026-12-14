@@ -5,6 +5,7 @@ The export (Fusion script, read-only on the master) produces, per URDF link:
   links/<link>.stl   all visible solids of that link, in the link frame (mm)
   links/links.json   mass, CoM and inertia about the CoM (Fusion physical
                      properties of the same occurrences, actual materials)
+  links/vis/*.stl    the same solids split by material, for the coloured visuals
 fusion_export_build_links.py lists which occurrences go to which link (the
 as-built rigid groups) and the joint frames.
 
@@ -36,6 +37,24 @@ JOINTS = [
 ]
 WHEEL_R, WHEEL_W, TREAD_OFF = 0.0515, 0.070, 0.0125
 
+# Fusion material -> (short name, display colour). One colour per material.
+MATERIALS = {
+    "6063-T5": ("aluminium_6063_t5", "0.80 0.82 0.85 1"),                      # extrusions, tubes: bright silver
+    "6063-T5 2020 extrusion (equivalent density)": ("aluminium_6063_t5", "0.80 0.82 0.85 1"),
+    "Aluminum 6061": ("aluminium_6061", "0.55 0.70 0.86 1"),                   # machined/bent brackets: light blue
+    "Aluminum 5052 H32": ("aluminium_5052_h32", "0.62 0.68 0.62 1"),           # sheet plate and covers: sage grey
+    "Steel": ("steel", "0.33 0.34 0.36 1"),                                    # bearings, gear, fasteners: dark grey
+    "Stainless Steel": ("stainless_steel", "0.68 0.66 0.62 1"),                # bolts, lead screw, auger: warm grey
+    "Generic": ("stainless_steel", "0.68 0.66 0.62 1"),
+    "Brass": ("brass", "0.85 0.66 0.22 1"),                                    # lead nut: gold
+    "ABS Plastic": ("abs_plastic", "0.95 0.50 0.10 1"),                        # printed parts: orange
+    "PA 12 - Nylon - PA 603-CF (with EOS P 3D Printers)": ("pa12_cf", "0.10 0.10 0.11 1"),   # wheels: black
+    "Gearmotor 37mm 177g (equivalent density)": ("motor", "0.72 0.18 0.16 1"),  # motors (lumped): red
+    "Worm gearmotor 0.30kg (equivalent density)": ("motor", "0.72 0.18 0.16 1"),
+    "NEMA17 34mm lead-screw stepper (equivalent density)": ("motor", "0.72 0.18 0.16 1"),
+    "MG90S servo (equivalent density)": ("motor", "0.72 0.18 0.16 1"),
+}
+
 
 def f(v):
     return " ".join(f"{x:.6f}" for x in v)
@@ -55,19 +74,27 @@ def main(src):
            f"<!-- Excluded from the export: {', '.join(f'{k} ({v})' for k, v in data['excluded'].items())} -->",
            '<robot name="lunar_rover">']
     for ln, d in L.items():
-        shutil.copy(src / f"{ln}.stl", HERE / "meshes" / f"{ln}.stl")
+        for v in d.get("visuals", []):
+            shutil.copy(src / "vis" / v["file"], HERE / "meshes" / v["file"])
         ixx, iyy, izz, ixy, ixz, iyz = d["inertia"]
         out.append(f'  <link name="{ln}">')
         out.append(f'    <inertial><origin xyz="{f(d["com"])}" rpy="0 0 0"/><mass value="{d["mass"]:.5f}"/>')
         out.append(f'      <inertia ixx="{ixx:.6e}" ixy="{ixy:.6e}" ixz="{ixz:.6e}" iyy="{iyy:.6e}" iyz="{iyz:.6e}" izz="{izz:.6e}"/></inertial>')
-        mesh = f'<geometry><mesh filename="meshes/{ln}.stl" scale="0.001 0.001 0.001"/></geometry>'
-        out.append(f'    <visual><origin xyz="0 0 0" rpy="0 0 0"/>{mesh}</visual>')
+        vis = d.get("visuals") or [dict(file=f"{ln}.stl", material="Generic")]
+        for v in vis:
+            key, rgba = MATERIALS.get(v["material"], ("other", "0.6 0.6 0.6 1"))
+            out.append(f'    <visual name="{v["file"][:-4]}"><origin xyz="0 0 0" rpy="0 0 0"/>'
+                       f'<geometry><mesh filename="meshes/{v["file"]}" scale="0.001 0.001 0.001"/></geometry>'
+                       f'<material name="{key}"><color rgba="{rgba}"/></material></visual>'
+                       f'<!-- {v["material"]} -->')
         if ln.startswith("wheel"):
             sy = -TREAD_OFF if ln.endswith("right") else TREAD_OFF
             out.append(f'    <collision><origin xyz="0 {sy} 0" rpy="1.570796 0 0"/>'
                        f'<geometry><cylinder radius="{WHEEL_R}" length="{WHEEL_W}"/></geometry></collision>')
         else:
-            out.append(f'    <collision><origin xyz="0 0 0" rpy="0 0 0"/>{mesh}</collision>')
+            for v in vis:
+                out.append(f'    <collision><origin xyz="0 0 0" rpy="0 0 0"/>'
+                           f'<geometry><mesh filename="meshes/{v["file"]}" scale="0.001 0.001 0.001"/></geometry></collision>')
         out.append(f'    <!-- {len(d["parts"])} occurrences: {re.sub("-{2,}", "-", ", ".join(d["parts"]))} -->')
         out.append("  </link>")
     for name, typ, parent, child, axis, lim, mimic in JOINTS:

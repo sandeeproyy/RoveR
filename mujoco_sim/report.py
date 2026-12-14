@@ -50,11 +50,15 @@ def _save(fig, name):
 
 
 # ------------------------------------------------------------------ figures
+def _base_ob(r):
+    return r["friction"] == C.FRICTION_REGOLITH and r.get("rock_friction", C.FRICTION_ROCK) == C.FRICTION_ROCK
+
+
 def fig_obstacle(rows):
     figs = []
     fig, ax = plt.subplots(1, 2, figsize=(11, 4))
     for kind, off in (("step", -0.15), ("block", 0.15)):
-        rr = [r for r in rows if r["kind"] == kind and r["friction"] == C.FRICTION_REGOLITH]
+        rr = [r for r in rows if r["kind"] == kind and _base_ob(r)]
         if not rr:
             continue
         h = np.array([r["height_mm"] for r in rr])
@@ -229,7 +233,7 @@ def build():
 
     if ob:
         figs = fig_obstacle(ob)
-        base = [r for r in ob if r["friction"] == C.FRICTION_REGOLITH]
+        base = [r for r in ob if _base_ob(r)]
         st = [r for r in base if r["kind"] == "step"]
         bl = [r for r in base if r["kind"] == "block"]
         maxs = max([r["height_mm"] for r in st if r["result"] == "cleared"], default=0)
@@ -243,9 +247,19 @@ def build():
             findings.append(f"100 mm step: {s100['result']}, peak wheel torque {s100['max_motor_torque_Nm']:.2f} N·m "
                             f"({s100['max_torque_pct_stall']:.0f} % of stall), body pitch up to {s100['max_abs_pitch_deg']:.1f}°.")
         loose = [r for r in ob if r["friction"] != C.FRICTION_REGOLITH]
-        tbl = [["obstacle", "height (mm)", "μ", "result", "peak torque (N·m)", "% stall", "max pitch (°)", "max bogie (°)", "energy (Wh)"]]
+        try:
+            import rover_model as _RM
+            fl = _RM.hand_wheel_loads()
+            findings.append(f"Wheel loads on level ground (lunar): front {fl[0]:.1f} N, mid {fl[1]:.1f} N, rear {fl[2]:.1f} N per wheel: "
+                            f"the front wheels carry {100 * fl[0] / fl.sum():.0f} % of the weight (drill mast at the front). "
+                            f"A step taller than the wheel radius ({1000 * C.WHEEL_RADIUS:.0f} mm) meets the front wheel above its axle, "
+                            f"so the wheel has to be lifted by friction on the vertical face alone: face friction × push from the other "
+                            f"wheels must exceed the front-wheel load. That is why the cleared height stops near the wheel radius.")
+        except Exception:  # noqa: BLE001
+            pass
+        tbl = [["obstacle", "height (mm)", "μ ground / face", "result", "peak torque (N·m)", "% stall", "max pitch (°)", "max bogie (°)", "energy (Wh)"]]
         for r in ob:
-            tbl.append([r["kind"], r["height_mm"], r["friction"], r["result"], f"{r['max_motor_torque_Nm']:.2f}",
+            tbl.append([r["kind"], r["height_mm"], f'{r["friction"]} / {r.get("rock_friction", C.FRICTION_ROCK)}', r["result"], f"{r['max_motor_torque_Nm']:.2f}",
                         f"{r['max_torque_pct_stall']:.0f}", f"{r['max_abs_pitch_deg']:.1f}", f"{r['max_bogie_deg']:.1f}",
                         f"{r['energy_Wh']:.3f}"])
         imgs = figs + [r["image"] for r in ob if r.get("image")]
@@ -253,7 +267,8 @@ def build():
                      [f"The rover drives at {C.DRIVE_SPEED} m/s into a full-width step, and into a 300 mm long block "
                       f"under the left wheels only (tests the differential). It passes when the rear wheels are over "
                       f"the obstacle; it fails if no progress is made for 8 s."
-                      + (" Rows with μ = %.2f are the loose-regolith sensitivity case." % loose[0]["friction"] if loose else "")],
+                      + (" Rows with ground μ = %.2f are the loose-regolith sensitivity case; rows with face μ = 1.2 "
+                         "stand for a rough rock that the grousers can key into." % loose[0]["friction"] if loose else "")],
                      tbl, imgs))
 
     if sl:

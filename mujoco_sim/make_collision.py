@@ -117,11 +117,9 @@ def main():
     links, _ = RM.parse_urdf()
     data = {}
     for ln, L in links.items():
-        if not L["mesh"]:
+        if not L["visuals"]:
             continue
-        T = load_stl(C.MESH_DIR / L["mesh"])
-        off = np.array(L["mesh_origin"]) * 1000.0          # visual origin (mm), normally 0
-        T = T + off
+        T = np.concatenate([load_stl(C.MESH_DIR / v["file"]) for v in L["visuals"]])   # all solids of the link (mm)
         if ln.startswith("wheel"):
             hulls = wheel_pieces(T)
         else:

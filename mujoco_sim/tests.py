@@ -71,7 +71,7 @@ def _snapshot(sim, path, key="pitch"):
     if not sim.log or not sim.qpos_hist:
         return None
     vals = np.abs([r[key] for r in sim.log])
-    k = int(np.argmax(vals))
+    k = min(int(np.argmax(vals)), len(sim.qpos_hist) - 1)
     return str(path) if sim.render_state(sim.qpos_hist[k], str(path)) else None
 
 
@@ -127,14 +127,15 @@ def run_obstacles(heights=(0.04, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16), kinds=("st
             sim.step(40.0, cb)
             name = f"{kind}_{int(round(h * 1000))}mm{tag}"
             sim.save_csv(out / f"{name}.csv")
-            row = dict(kind=kind, height_mm=round(h * 1000), friction=friction, result=state["result"],
+            row = dict(kind=kind, height_mm=round(h * 1000), friction=friction, rock_friction=C.FRICTION_ROCK, result=state["result"],
                        stuck_at_x=round(state["best"], 3), max_yaw_deg=round(state["yaw"], 1),
                        front_wheel_rise_mm=round(1000 * (max(state["zfl"], state["zfr"]) - C.WHEEL_RADIUS), 1),
                        **_summ(sim, skip=2.5))
-            if snapshots and abs(h - 0.10) < 1e-6:
-                row["image"] = _snapshot(sim, out / f"{name}.png")
+            if snapshots and min(abs(h - 0.10), abs(h - 0.05)) < 1e-6:
+                # cleared: the moment of largest body pitch; failed: where it got furthest (at the obstacle)
+                row["image"] = _snapshot(sim, out / f"{name}.png", "pitch" if state["result"] == "cleared" else "x")
             rows.append(row)
-            print(f"  obstacle {kind:5s} {h * 1000:4.0f} mm  mu={friction}: {state['result']:11s} "
+            print(f"  obstacle {kind:5s} {h * 1000:4.0f} mm  mu={friction}/{C.FRICTION_ROCK}: {state['result']:11s} "
                   f"front wheel rose {row['front_wheel_rise_mm']:5.1f} mm, yaw {row['max_yaw_deg']:4.1f} deg, peak torque {row['max_motor_torque_Nm']:.2f} N.m, max pitch {row['max_abs_pitch_deg']:.1f} deg")
     return rows
 

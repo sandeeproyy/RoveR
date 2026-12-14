@@ -59,9 +59,9 @@ def _header(gravity=(0, 0, -C.G_MOON)):
   <size memory="200M"/>
   <visual>
     <global offwidth="1600" offheight="1000" azimuth="-130" elevation="-18"/>
-    <quality shadowsize="4096" offsamples="8"/>
+    <quality shadowsize="8192" offsamples="8"/>
     <headlight ambient="0.18 0.18 0.18" diffuse="0.45 0.45 0.45" specular="0 0 0"/>
-    <map znear="0.01" zfar="200" shadowclip="8"/>
+    <map znear="0.01" zfar="200" shadowclip="2.5"/>
   </visual>"""
 
 
@@ -75,7 +75,7 @@ def _assets(extra=""):
              markrgb="0.46 0.45 0.43" random="0.25" width="1024" height="1024"/>
     <material name="regolith" texture="regolith_tex" texrepeat="60 60" texuniform="false" reflectance="0" specular="0.05" shininess="0.05"/>
     <material name="rock" rgba="0.45 0.44 0.42 1" reflectance="0" specular="0.05"/>
-    <material name="obstacle" rgba="0.48 0.45 0.40 1"/>
+    <material name="obstacle" rgba="0.34 0.31 0.28 1" specular="0.1"/>
     {parts['assets']}
     {extra}
   </asset>

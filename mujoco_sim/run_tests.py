@@ -36,11 +36,16 @@ def main():
         C.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
         if "obstacle" in a.campaigns:
             print("== Obstacle climbing")
-            hs = (0.04, 0.06, 0.10, 0.14) if a.quick else (0.04, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16)
+            hs = (0.03, 0.05, 0.08, 0.10) if a.quick else (0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.10, 0.12)
             rows = tests.run_obstacles(hs, snapshots=snap)
             if not a.no_sensitivity:
                 print("   loose regolith (sensitivity)")
-                rows += tests.run_obstacles((0.10,), friction=C.FRICTION_LOOSE, snapshots=False, tag="_loose")
+                rows += tests.run_obstacles((0.04, 0.10), friction=C.FRICTION_LOOSE, snapshots=False, tag="_loose")
+                print("   high-grip rock face, mu = 1.2 (sensitivity)")
+                rock = C.FRICTION_ROCK
+                C.FRICTION_ROCK = 1.2
+                rows += tests.run_obstacles((0.06, 0.10), snapshots=False, tag="_rock12")
+                C.FRICTION_ROCK = rock
             tests.save("obstacle", rows)
         if "slope" in a.campaigns:
             print("== Slopes")

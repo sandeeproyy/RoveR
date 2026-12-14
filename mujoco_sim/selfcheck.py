@@ -65,11 +65,11 @@ def main():
           f"{v:.3f} m/s, drift {sim.log[-1]['y']:.3f} m")
     print(f"       speed: {rate:.0f} steps/s ({rate * C.TIMESTEP:.1f}x real time)")
 
-    # differential: lift the front-left wheel with a vertical force and check the rockers mirror
+    # differential: lift the front-left wheel with a vertical force (10 N, more than its 7 N load) and check the rockers mirror
     sim = RoverSim("flat")
     sim.settle(1.0)
     i = RM.WHEELS.index("wheel_front_left")
-    sim.d.xfrc_applied[sim.wheel_body[i]] = [0, 0, 25.0, 0, 0, 0]
+    sim.d.xfrc_applied[sim.wheel_body[i]] = [0, 0, 10.0, 0, 0, 0]   # > its 7 N lunar load
     sim.log.clear()
     sim.step(2.0)
     sim.d.xfrc_applied[:] = 0

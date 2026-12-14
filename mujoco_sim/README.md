@@ -4,7 +4,7 @@ Tests the real rover, built from the Fusion CAD export in [`../cad_model`](../ca
 
 | Campaign | What happens | What you get |
 |---|---|---|
-| **Obstacle** | Drives into a full-width step and a block under the left wheels only (tests the differential), 40–160 mm | cleared / stuck, peak motor torque (% of stall), body pitch, rocker and bogie angles, wheel loads |
+| **Obstacle** | Drives into a full-width step and a block under the left wheels only (tests the differential), 20–120 mm (plus loose-regolith and high-grip-rock sensitivity runs) | cleared / stuck, peak motor torque (% of stall), body pitch, rocker and bogie angles, wheel loads |
 | **Slope** | Parks on 0–35° regolith (brake hold), then drives up, down and across | speed, slip, motor torque vs rated and stall, lowest wheel load (tip margin), parked creep |
 | **Traverse** | 24 × 24 m crater and rock fields ("mare" and "highland", 3 seeds each), A* path, pure-pursuit driving | reached goal / stuck / tipped, path maps, pitch and roll, slip, energy per metre |
 | **Drill** | Parked on 0–30°, auger thrust ramped 0 → 74 N with 1 N·m reaction torque | thrust at which a wheel lifts, the rover slides or tips |
@@ -21,7 +21,7 @@ pip install -r requirements.txt
 python3 selfcheck.py            # must end with "ALL CHECKS PASSED"
 ```
 
-`selfcheck.py` confirms the model builds and weighs 18.14 kg, that the rover settles on all six wheels with the hand-calculated wheel loads, that the differential works, and that the crater terrain loads correctly. If anything fails, send its output.
+`selfcheck.py` confirms the model builds and weighs what the CAD says (16.61 kg + 2.0 kg battery and electronics = 18.61 kg), that the rover settles on all six wheels with the hand-calculated wheel loads, that the differential works, and that the crater terrain loads correctly. If anything fails, send its output.
 
 ## Run the tests
 
@@ -56,10 +56,11 @@ Arrow keys drive, Space stops, B parks (brakes), R resets. Telemetry (speed, pit
 - [`rover_model.py`](rover_model.py) reads `cad_model/lunar_rover.urdf` at run time, so a new Fusion export is picked up automatically.
 - **Differential:** exact equality constraints, left rocker = −right rocker and gear = ½ × right rocker.
 - **Rocker limits** ±8° (dome-nut clearance); bogie limits −24° / +31°.
-- **Wheels:** rim plus 24 grousers, radius 51.75 mm to the tips (set `USE_GROUSERS = False` for smooth wheels).
-- **Collisions:** capsules for the rocker and bogie arms and a box for the chassis belly (180 mm clearance). The CAD meshes are used for drawing only.
+- **Geometry and masses:** every visible solid of the Fusion master `ROVER_MASTER_REV00`, grouped by the part it moves with; masses and inertias from Fusion with the CAD materials. The drill sampler (3.41 kg, stowed) is a fixed link with its real CAD geometry.
+- **Wheels:** wheel-lunar-v2 from the CAD: 103 mm over the grousers, 70 mm tread, 24 grousers 7 mm tall.
+- **Collisions:** convex pieces cut from the CAD meshes (`make_collision.py` → `collision/hulls.json`): one per bar, bracket, motor and plate, one per grouser, and the wheel rim in 48 sectors. Re-run `make_collision.py` after a CAD re-export.
 - **Motors:** 60 rpm 37 mm gearmotors. Speed loop with the DC torque–speed limit (stall 3.9 N·m, no-load 60 rpm); current and power from a linear current–torque model. Parking holds each wheel with a position servo (non-back-drivable gearbox).
-- **Added masses:** drill sampler 3.71 kg (stowed, centre of gravity at x 287 mm, z 498 mm), battery 1.5 kg (x −150 mm) and 1.11 kg of electronics. Total 18.14 kg, centre of gravity x 56.6 mm, as in `docs/analysis/design_calcs_output.txt`.
+- **Added masses (not in the CAD yet):** battery 1.5 kg (x −150 mm) and electronics/wiring 0.5 kg. Total 18.61 kg, centre of gravity (54.1, −1.6, 254.8) mm.
 
 ## Limits to state in the report
 

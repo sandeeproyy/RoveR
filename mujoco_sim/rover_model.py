@@ -41,7 +41,18 @@ def parse_urdf(path=URDF_PATH):
         inert = ln.find("inertial")
         I = inert.find("inertia")
         vis = ln.find("visual")
+        visuals = []
+        for v in ln.findall("visual"):
+            me = v.find("geometry/mesh")
+            if me is None:
+                continue
+            mat = v.find("material")
+            col = mat.find("color") if mat is not None else None
+            visuals.append(dict(file=me.get("filename").split("/")[-1],
+                                material=mat.get("name") if mat is not None else "frame",
+                                rgba=col.get("rgba") if col is not None else None))
         links[name] = dict(
+            visuals=visuals,
             mass=float(inert.find("mass").get("value")),
             com=_f(inert.find("origin").get("xyz")),
             inertia=[float(I.get(k)) for k in ("ixx", "iyy", "izz", "ixy", "ixz", "iyz")],
@@ -85,9 +96,21 @@ def payloads(links=None, joints=None):
 HULLS_PATH = C.ROOT / "collision" / "hulls.json"
 
 
+def _wheel_scale(link):
+    """Mesh scale; wheels are scaled radially (x, z) in wheel-size design studies."""
+    k = getattr(C, "WHEEL_SCALE", 1.0) if link.startswith("wheel") else 1.0
+    return f"{0.001 * k:.6g} 0.001 {0.001 * k:.6g}"
+
+
 def load_hulls():
     if C.USE_CAD_COLLISION and HULLS_PATH.exists():
-        return json.loads(HULLS_PATH.read_text())
+        h = json.loads(HULLS_PATH.read_text())
+        k = getattr(C, "WHEEL_SCALE", 1.0)
+        if k != 1.0:
+            for ln in h:
+                if ln.startswith("wheel"):
+                    h[ln] = [[[p[0] * k, p[1], p[2] * k] for p in hull] for hull in h[ln]]
+        return h
     return None
 
 ROBOT_COL = 'contype="1" conaffinity="2"'     # robot touches terrain only
@@ -143,10 +166,16 @@ def rover_parts(use_meshes=True):
         children.setdefault(j["parent"], []).append((jn, j))
 
     assets = []
+    mats = {}
     if use_meshes:
         for ln, L in links.items():
-            if L["mesh"]:
-                assets.append(f'<mesh name="m_{ln}" file="{L["mesh"]}" scale="0.001 0.001 0.001"/>')
+            for k, v in enumerate(L["visuals"]):
+                assets.append(f'<mesh name="m_{ln}_{k}" file="{v["file"]}" scale="{_wheel_scale(ln)}"/>')
+                if v["rgba"]:
+                    mats[v["material"]] = v["rgba"]
+    for mn, rgba in mats.items():
+        spec = "0.5" if "steel" in mn or "alumin" in mn or mn == "brass" else "0.15"
+        assets.append(f'<material name="mat_{mn}" rgba="{rgba}" specular="{spec}" shininess="0.4"/>')
     hulls = load_hulls()
     if hulls:
         for ln, hl in hulls.items():
@@ -200,9 +229,10 @@ def rover_parts(use_meshes=True):
                          f'range="{lo:.6f} {hi:.6f}" damping="{damp}"/>')
         s.append(f'{indent}  <inertial pos="{_fmt(L["com"])}" mass="{L["mass"]:.5f}" '
                  f'fullinertia="{_fmt(L["inertia"])}"/>')
-        if use_meshes and L["mesh"]:
-            mat = {"wheel": "wheelmat", "drill": "drillmat"}.get(link.split("_")[0], "frame")
-            s.append(f'{indent}  <geom class="vis" type="mesh" mesh="m_{link}" pos="{_fmt(L["mesh_origin"])}" material="{mat}"/>')
+        if use_meshes:
+            for k, v in enumerate(L["visuals"]):
+                mat = f'mat_{v["material"]}' if v["rgba"] else "frame"
+                s.append(f'{indent}  <geom class="vis" type="mesh" mesh="m_{link}_{k}" material="{mat}"/>')
         # collision shapes: CAD-derived convex pieces if available, else primitives
         if hulls and link in hulls:
             cls = "wheel" if link.startswith("wheel") else "arm"

@@ -52,3 +52,36 @@ for ln in tri:
 json.dump(dict(links=out, excluded=d['excluded']), open('links/links.json', 'w'), indent=1)
 tot = sum(M.values()); cg = sum(S.values()) / tot
 print('TOTAL %.3f kg  CoG world %s' % (tot, np.round(cg, 4)))
+
+# ---- visual meshes split by material (bodies.json from the material export)
+if os.path.exists('bodies.json'):
+    import re
+    B = json.load(open('bodies.json'))
+    os.makedirs('links/vis', exist_ok=True)
+    groups = collections.defaultdict(list)
+    for b in B:
+        mat = b['material']
+        if mat == 'Generic' and 'Stainless' in b['occ']:
+            mat = 'Stainless Steel'          # two mirrored L bolts have no material in the CAD
+        groups[(b['link'], mat)].append(b['file'])
+    vis = collections.defaultdict(list)
+    for (ln, mat), files in groups.items():
+        tri = []
+        for f in files:
+            bb = open('bodies/' + f, 'rb').read(); nv, ni = struct.unpack('<ii', bb[:8])
+            v = np.frombuffer(bb[8:8 + nv * 12], '<f4').reshape(-1, 3).astype(float)
+            ii = np.frombuffer(bb[8 + nv * 12:8 + nv * 12 + ni * 4], '<i4').reshape(-1, 3)
+            tri.append(v[ii])
+        T = np.concatenate(tri) / 1000.0 - org[ln]
+        key = re.sub(r'[^a-z0-9]+', '_', mat.lower()).strip('_')[:40]
+        fn = f'{ln}__{key}.stl'
+        with open('links/vis/' + fn, 'wb') as f:
+            f.write(mat.encode()[:80].ljust(80, b' ')); f.write(struct.pack('<I', len(T)))
+            rec = np.zeros(len(T), dtype=np.dtype([('n', '<3f4'), ('v', '<9f4'), ('a', '<u2')]))
+            rec['v'] = (T * 1000).reshape(-1, 9); f.write(rec.tobytes())
+        vis[ln].append(dict(file=fn, material=mat, bodies=len(files)))
+    J2 = json.load(open('links/links.json'))
+    for ln in J2['links']:
+        J2['links'][ln]['visuals'] = vis[ln]
+    json.dump(J2, open('links/links.json', 'w'), indent=1)
+    print('visual meshes:', sum(len(v) for v in vis.values()))
