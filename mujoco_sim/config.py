@@ -30,7 +30,7 @@ FRICTION_ROCK = 0.80              # wheel on rock / step edge
 TORSIONAL_FRICTION = 0.005
 ROLLING_FRICTION = 0.0001
 # soft-ish contact so the ground behaves a little like packed regolith
-SOLREF = (0.004, 1.0)
+SOLREF = (0.010, 1.0)             # contact time constant (s) and damping ratio: packed regolith
 SOLIMP = (0.9, 0.95, 0.001, 0.5, 2.0)
 
 # ---------------------------------------------------------------- wheels
@@ -39,7 +39,8 @@ RIM_RADIUS = 0.0455      # rim, under the grousers  ASSUMPTION (grouser 6 mm tal
 WHEEL_HALF_WIDTH = 0.023 # 46 mm wide
 N_GROUSERS = 24
 GROUSER_THICK = 0.003    # 3 mm
-USE_GROUSERS = True      # False -> smooth cylinders (faster, more conservative)
+USE_GROUSERS = True      # primitive wheels only: False -> smooth cylinders
+USE_CAD_COLLISION = True # contact shapes built from the CAD meshes (collision/hulls.json, see make_collision.py)
 TRACK = 0.448            # wheel centre-to-centre, left to right
 
 # ---------------------------------------------------------------- drive motors
@@ -61,7 +62,9 @@ SMOOTH_S = 0.2                    # s, moving average for wheel loads / torques 
 # ---------------------------------------------------------------- suspension
 ROCKER_LIMIT = 0.139626           # +/- 8 deg (dome nut clearance)
 BOGIE_LIMITS = (-0.420624, 0.539307)
-JOINT_DAMPING = 0.05
+JOINT_DAMPING = 0.05              # wheel / gear joints
+SUSP_DAMPING = 0.5                # N*m*s/rad, rocker and bogie pivots (bearings + cables)
+EQ_SOLREF = (0.005, 1.0)          # differential coupling stiffness
 
 # ---------------------------------------------------------------- extra masses
 # The URDF (11.82 kg) has no drill, battery or electronics.  Add them as

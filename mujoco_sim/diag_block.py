@@ -1,68 +1,71 @@
 #!/usr/bin/env python3
-"""Diagnostic: drive at a block under the left wheels and show whether the
-front-left wheel climbs it. Runs four variants so we can see which contact
-setting is responsible if it does not.
+"""Diagnostic: wheel bounce on flat ground, and climbing a block under the
+left wheels, for several contact settings. One line per variant.
 
     python3 diag_block.py            # 60 mm block
-    python3 diag_block.py 0.04       # other height (m)
+    python3 diag_block.py 0.08       # other block height (m)
 """
-import math
+import importlib
 import sys
+import time
 
 import numpy as np
-import mujoco
 
 import config as C
-import worlds as W
-from sim import RoverSim, _contact_geom_pairs
 
 h = float(sys.argv[1]) if len(sys.argv) > 1 else 0.06
+BASE = dict(USE_CAD_COLLISION=C.USE_CAD_COLLISION, SOLREF=C.SOLREF, TIMESTEP=C.TIMESTEP,
+            SUSP_DAMPING=C.SUSP_DAMPING, NOSLIP_ITERATIONS=C.NOSLIP_ITERATIONS)
+VARIANTS = [
+    ("A  CAD shapes, contact 10 ms (new default)", {}),
+    ("B  CAD shapes, contact 20 ms (softer)", dict(SOLREF=(0.020, 1.0))),
+    ("C  CAD shapes, contact 10 ms, dt 0.5 ms", dict(TIMESTEP=0.0005)),
+    ("D  CAD shapes, contact 10 ms, no-slip off", dict(NOSLIP_ITERATIONS=0)),
+    ("E  primitive shapes, contact 10 ms", dict(USE_CAD_COLLISION=False)),
+]
 
 
-def contacts_of_front_left(sim):
-    m, d = sim.m, sim.d
-    wb = sim.wheel_body[0]                     # wheel_front_left
-    out = []
-    pairs = _contact_geom_pairs(d)
-    f6 = np.zeros(6)
-    for i in range(len(pairs)):
-        g1, g2 = int(pairs[i, 0]), int(pairs[i, 1])
-        if wb not in (m.geom_bodyid[g1], m.geom_bodyid[g2]):
-            continue
-        other = g2 if m.geom_bodyid[g1] == wb else g1
-        name = mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, other) or f"geom{other}"
-        mujoco.mj_contactForce(m, d, i, f6)
-        fr = np.asarray(d.contact.frame[i]).reshape(3, 3)
-        F = fr.T @ f6[:3]                       # world frame force on geom1
-        out.append((name, fr[0], F))
-    return out
+def run(label, over):
+    for k, v in {**BASE, **over}.items():
+        setattr(C, k, v)
+    import sim as S
+    importlib.reload(S)
+    t0 = time.time()
+    # --- bounce on flat ground
+    s = S.RoverSim("flat")
+    s.settle(1.0)
+    s.drive(C.DRIVE_SPEED)
+    s.step(1.0)
+    s.log.clear()
+    s.step(4.0)
+    N = np.array([[r[f"N_{w}"] for w in ("front_left", "mid_left", "rear_left", "front_right", "mid_right", "rear_right")]
+                  for r in s.log])
+    hop = 100 * np.mean(N < 0.3)
+    cv = np.mean(np.std(N, axis=0) / np.maximum(np.mean(N, axis=0), 1e-6))
+    v = np.mean([r["v_fwd"] for r in s.log])
+    # --- block climb with heading hold
+    s = S.RoverSim("block", height=h, x0=0.6)
+    s.settle(1.0)
+    st = dict(z=0.0, yaw=0.0)
+
+    def cb(sim):
+        _, _, _, yaw = sim.frame()
+        st["yaw"] = max(st["yaw"], abs(yaw))
+        sim.drive(C.DRIVE_SPEED, -0.05 * yaw)
+        st["z"] = max(st["z"], sim.wheel_pos_ground("wheel_front_left")[2])
+        return False
+
+    s.step(15.0, cb)
+    rl = np.array([r["rocker_L"] for r in s.log])
+    climbed = st["z"] > C.WHEEL_RADIUS + 0.5 * h
+    x_end = s.log[-1]["x"]
+    print(f"{label:44s} flat: hop {hop:4.1f}% of samples, load scatter {cv:4.2f}, v {v:.3f} m/s | "
+          f"block: wheel rose {1000 * (st['z'] - C.WHEEL_RADIUS):5.1f} mm, rocker {np.max(np.abs(rl)):4.1f} deg, "
+          f"yaw {st['yaw']:4.1f} deg, x_end {x_end:4.2f} m -> {'CLIMBED' if climbed else 'not climbed'} "
+          f"({time.time() - t0:.0f} s)", flush=True)
 
 
-def run(label, noslip, grousers):
-    C.NOSLIP_ITERATIONS = noslip
-    C.USE_GROUSERS = grousers
-    sim = RoverSim("block", height=h, x0=0.6)
-    sim.settle(1.0)
-    sim.drive(C.DRIVE_SPEED)
-    zmax, ymax, printed = 0.0, 0.0, False
-    for k in range(30):                                 # 15 s
-        sim.step(0.5)
-        r = sim.log[-1]
-        zmax = max(zmax, r["z_front_left"])
-        ymax = max(ymax, abs(r["yaw"]))
-        if not printed and r["x_front_left"] > 0.53 and sim.d.time > 3.5:
-            printed = True
-            print(f"   at t={r['t']:.1f}s  w_FL={r['w_front_left']:.2f} rad/s  tau_FL={r['tau_front_left']:.2f} N.m")
-            for name, n, F in contacts_of_front_left(sim):
-                print(f"     contact with {name:10s} normal ({n[0]:+.2f},{n[1]:+.2f},{n[2]:+.2f})  "
-                      f"force on wheel ({F[0]:+6.1f},{F[1]:+6.1f},{F[2]:+6.1f}) N")
-    climbed = zmax > C.WHEEL_RADIUS + 0.5 * h
-    print(f"{label:34s} front-left wheel max height {zmax * 1000:5.1f} mm (needs > {1000 * (C.WHEEL_RADIUS + 0.5 * h):.0f}), "
-          f"max yaw {ymax:4.1f} deg -> {'CLIMBED' if climbed else 'did NOT climb'}")
-
-
-print(f"block {h * 1000:.0f} mm under the left wheels, x = 0.60-0.90 m")
-run("1 current (no-slip on, grousers)", 5, True)
-run("2 no-slip off, grousers", 0, True)
-run("3 no-slip on, smooth wheels", 5, False)
-run("4 no-slip off, smooth wheels", 0, False)
+print(f"Flat drive at {C.DRIVE_SPEED} m/s, then a {h * 1000:.0f} mm block under the left wheels (x = 0.60-0.90 m)")
+print("hop = share of samples where a wheel carries < 0.3 N (should be ~0); load scatter = std/mean of wheel loads (lower is calmer)")
+for lab, ov in VARIANTS:
+    run(lab, ov)

@@ -10,6 +10,7 @@ automatically. What this adds on top of the URDF:
   * the drill, battery and electronics as lumped masses (config.PAYLOADS);
   * one torque-limited speed-controlled actuator per wheel.
 """
+import json
 import math
 import xml.etree.ElementTree as ET
 
@@ -66,6 +67,14 @@ def parse_urdf(path=URDF_PATH):
 
 
 # ------------------------------------------------------------------ collisions
+HULLS_PATH = C.ROOT / "collision" / "hulls.json"
+
+
+def load_hulls():
+    if C.USE_CAD_COLLISION and HULLS_PATH.exists():
+        return json.loads(HULLS_PATH.read_text())
+    return None
+
 ROBOT_COL = 'contype="1" conaffinity="2"'     # robot touches terrain only
 VIS_ONLY = 'contype="0" conaffinity="0" group="1"'
 
@@ -122,6 +131,12 @@ def rover_parts(use_meshes=True):
         for ln, L in links.items():
             if L["mesh"]:
                 assets.append(f'<mesh name="m_{ln}" file="{L["mesh"]}" scale="0.001 0.001 0.001"/>')
+    hulls = load_hulls()
+    if hulls:
+        for ln, hl in hulls.items():
+            for k, h in enumerate(hl):
+                v = " ".join(f"{c:.6f}" for p in h for c in p)
+                assets.append(f'<mesh name="c_{ln}_{k}" vertex="{v}"/>')
     assets.append('<material name="frame" rgba="0.72 0.74 0.78 1"/>')
     assets.append('<material name="wheelmat" rgba="0.15 0.15 0.16 1"/>')
     assets.append('<material name="payload" rgba="0.80 0.50 0.15 1"/>')
@@ -134,7 +149,8 @@ def rover_parts(use_meshes=True):
               condim="6" mass="0" solref="{C.SOLREF[0]} {C.SOLREF[1]}" solimp="{' '.join(str(v) for v in C.SOLIMP)}"/>
       </default>
       <default class="arm">
-        <geom {ROBOT_COL} material="frame" friction="0.1 0.005 0.0001" condim="3" mass="0" group="3"/>
+        <geom {ROBOT_COL} material="frame" friction="0.1 0.005 0.0001" condim="3" mass="0" group="3"
+              solref="{C.SOLREF[0]} {C.SOLREF[1]}" solimp="{' '.join(str(v) for v in C.SOLIMP)}"/>
       </default>
       <default class="vis">
         <geom {VIS_ONLY} material="frame" mass="0"/>
@@ -160,15 +176,20 @@ def rover_parts(use_meshes=True):
                     lo, hi = C.BOGIE_LIMITS
                 if jn.startswith("diff"):          # follows the rockers through the equality;
                     lo, hi = 1.25 * lo, 1.25 * hi  # keep its own stop out of the way
+                damp = C.SUSP_DAMPING if jn.startswith(("rocker", "bogie")) else C.JOINT_DAMPING
                 s.append(f'{indent}  <joint name="{jn}" type="hinge" axis="{ax}" limited="true" '
-                         f'range="{lo:.6f} {hi:.6f}"/>')
+                         f'range="{lo:.6f} {hi:.6f}" damping="{damp}"/>')
         s.append(f'{indent}  <inertial pos="{_fmt(L["com"])}" mass="{L["mass"]:.5f}" '
                  f'fullinertia="{_fmt(L["inertia"])}"/>')
         if use_meshes and L["mesh"]:
             mat = "wheelmat" if link.startswith("wheel") else "frame"
             s.append(f'{indent}  <geom class="vis" type="mesh" mesh="m_{link}" pos="{_fmt(L["mesh_origin"])}" material="{mat}"/>')
-        # collision shapes
-        if link.startswith("wheel"):
+        # collision shapes: CAD-derived convex pieces if available, else primitives
+        if hulls and link in hulls:
+            cls = "wheel" if link.startswith("wheel") else "arm"
+            for k in range(len(hulls[link])):
+                s.append(f'{indent}  <geom class="{cls}" type="mesh" mesh="c_{link}_{k}"/>')
+        elif link.startswith("wheel"):
             s += [indent + "  " + g for g in _wheel_geoms(link)]
         elif link.startswith(("rocker", "bogie")):
             s += [indent + "  " + g for g in _arm_capsules(link, links, joints)]
@@ -177,7 +198,8 @@ def rover_parts(use_meshes=True):
             s.append(f'{indent}  <geom name="belly" class="arm" type="box" size="0.246 0.135 0.0125" pos="0.010 0 0.1925"/>')
             # chassis box outline (top frame) so rollovers are caught
             s.append(f'{indent}  <geom name="frame_top" class="arm" type="box" size="0.246 0.135 0.0105" pos="0.010 0 0.2925"/>')
-            if not use_meshes:
+        if link == "base_link":
+            if not use_meshes and not hulls:
                 s.append(f'{indent}  <geom class="vis" type="box" size="0.246 0.135 0.06" pos="0.010 0 0.242"/>')
             for name, m, p, hs in C.PAYLOADS:
                 ix = m / 3 * (hs[1] ** 2 + hs[2] ** 2)
@@ -223,7 +245,7 @@ def rover_parts(use_meshes=True):
         if j["mimic"]:
             src, mult, off = j["mimic"]
             eq.append(f'<joint name="eq_{jn}" joint1="{jn}" joint2="{src}" polycoef="{off} {mult} 0 0 0" '
-                      f'solref="0.002 1"/>')
+                      f'solref="{C.EQ_SOLREF[0]} {C.EQ_SOLREF[1]}"/>')
     equality = "\n    ".join(eq)
 
     return dict(assets="\n    ".join(assets), defaults=defaults, body=body,
