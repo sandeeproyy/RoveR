@@ -33,6 +33,14 @@ python3 selfcheck.py             # must end with "ALL CHECKS PASSED"
 
 `selfcheck.py` confirms the model builds and weighs what the CAD says (16.61 kg + 2.0 kg battery and electronics = 18.61 kg), that the rover settles on all six wheels with the hand-calculated wheel loads, that the differential works, and that the crater terrain loads correctly. If anything fails, send its output.
 
+## Launcher window (no typing)
+
+```bash
+python launcher.py        # Windows
+python3 launcher.py       # Linux (once: sudo apt install python3-tk)
+```
+Pick the design (as built / improved) and the scene, then press **Drive**, **Test controller**, **Self-check**, **Run test campaign**, **Design study** or **Open report**. The scripts' output appears in the window; **Stop** ends a run.
+
 ## Run the tests
 
 ```bash
