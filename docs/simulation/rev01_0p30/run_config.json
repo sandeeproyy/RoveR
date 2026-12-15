@@ -1,0 +1,82 @@
+{
+ "title": "REV01 detailed simulation report (0.30 m/s)",
+ "generated": "2026-12-16T00:12:47",
+ "speed_mps": 0.3,
+ "max_drive_speed_mps": 0.32,
+ "friction_regolith": 0.6,
+ "friction_loose": 0.45,
+ "friction_rock": 0.8,
+ "gravity_m_s2": 1.62,
+ "timestep_s": 0.001,
+ "control_dt_s": 0.01,
+ "quick": false,
+ "images": true,
+ "sensitivity": true,
+ "campaigns": [
+  "obstacle",
+  "slope",
+  "traverse",
+  "drill"
+ ],
+ "obstacle_heights_mm": [
+  20,
+  30,
+  40,
+  50,
+  60,
+  80,
+  100,
+  120
+ ],
+ "obstacle_kinds": [
+  "step",
+  "block"
+ ],
+ "slope_angles_deg": [
+  0,
+  5,
+  10,
+  15,
+  20,
+  25,
+  30,
+  35
+ ],
+ "slope_headings": [
+  "up",
+  "down",
+  "cross"
+ ],
+ "traverse_kinds": [
+  "mare",
+  "highland"
+ ],
+ "traverse_seeds": [
+  1,
+  2,
+  3
+ ],
+ "drill_angles_deg": [
+  0,
+  5,
+  10,
+  15,
+  20,
+  25,
+  30
+ ],
+ "drill_headings": [
+  "up",
+  "down",
+  "cross"
+ ],
+ "thrust_max_N": 10.0,
+ "model_mass_kg": 21.355632999999994,
+ "model_cog_ground_mm": [
+  46.32957271165879,
+  -0.08903949847799277,
+  280.0726186567733
+ ],
+ "model_links": 16,
+ "model_joints": 15
+}

@@ -193,7 +193,7 @@ def run_slopes(angles=(0, 5, 10, 15, 20, 25, 30, 35), headings=("up", "down", "c
 
 
 # ================================================================ traverse
-def run_traverse(kinds=("mare", "highland"), seeds=(1, 2, 3), speed=0.2, snapshots=True):
+def run_traverse(kinds=("mare", "highland"), seeds=(1, 2, 3), speed=C.DRIVE_SPEED, snapshots=True):
     out = _out("traverse")
     rows = []
     for kind in kinds:

@@ -69,7 +69,7 @@ MOTOR_NO_LOAD_CURRENT = 0.3       # A   ASSUMPTION
 WHEEL_KV = 6.0                    # N*m per rad/s, speed-loop gain (implicit, stable)
 BRAKE_TORQUE = 2 * MOTOR_STALL_TORQUE   # N*m a parked, non-back-drivable gearbox holds  ASSUMPTION
 PARK_KP = 60.0                    # N*m/rad, parked position hold
-DRIVE_SPEED = 0.15                # m/s, default test speed
+DRIVE_SPEED = 0.30                # m/s, default test / demo speed (0.32 m/s software cap, 0.324 m/s physical)
 MAX_DRIVE_SPEED = 0.32            # m/s, software speed cap (requirement MR-07: max speed <= 0.35 m/s)
 DRIVE_ACCEL = 0.25                # m/s^2, speed ramp of the wheel controller
 NOSLIP_ITERATIONS = 5             # hard friction (no creep near the friction limit)

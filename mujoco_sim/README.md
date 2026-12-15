@@ -34,27 +34,43 @@ python3 selfcheck.py             # must end with "ALL CHECKS PASSED"
 
 ## Launcher window (no typing)
 
-```bash
-python launcher.py        # Windows
-python3 launcher.py       # Linux (once: sudo apt install python3-tk)
+```bat
+Launch Lunar Rover.bat        ::  Windows: double-click, or from this folder
+python launcher.py            ::  Windows
+python3 launcher.py           ::  Linux (once: sudo apt install python3-tk)
 ```
 
-The model is REV01. Pick a scene, then press **Drive**, **Test controller**, **Self-check**, **Run test campaign** or **Open report**. The scripts' output appears in the window; **Stop** ends a run.
+Everything is in the window, so a demo needs no terminal:
+
+- **Drive the rover** tab — choose the scene, terrain type/seed, obstacle height, slope angle and direction, ground friction, and auto-drive; then **Drive**, **Test the controller** or **Self-check the model**.
+- **Test campaign & report** tab — tick which campaigns to run and set the drive speed, regolith and rock friction, every sweep (obstacle heights, slope angles, headings, traverse seeds, drill angles, thrust limit), the report title, quick/full mode, rendered snapshots and sensitivity reruns. Presets: **quick demo (0.30 m/s)**, **full campaign** and **near-limit (0.32 m/s)**.
+- **Report & notes** tab — open `report.html` or `report.md`, open the results folder, rebuild the report from saved results, or re-run the self-check.
+
+The scripts' output appears live in the console at the bottom; **Stop** ends a run. `python launcher.py --smoke` builds and closes the window once, for testing.
 
 ## Run the tests
 
 ```bash
-python3 run_tests.py --quick     # reduced sweep, a few minutes: try this first
-python3 run_tests.py             # full campaign (roughly 15–40 min on CPU)
-python3 run_tests.py drill       # one campaign only (obstacle | slope | traverse | drill)
-python3 run_tests.py --report-only
+python3 run_tests.py --quick                # reduced sweep, a few minutes: try this first
+python3 run_tests.py                        # full campaign (roughly 15–40 min on CPU), 0.30 m/s
+python3 run_tests.py --speed 0.30           # nominal demo speed (cap 0.32 m/s)
+python3 run_tests.py --speed 0.32           # just below the limit
+python3 run_tests.py drill                  # one campaign only (obstacle | slope | traverse | drill)
+python3 run_tests.py --report-only          # rebuild the report from saved results
 ```
+
+Every campaign setting can be overridden, e.g.
+`python3 run_tests.py --quick --speed 0.30 --obstacle-heights 30,50,80,100 --slope-angles 0,15,30 --headings up,down,cross --traverse-seeds 1 --drill-angles 0,15,30`.
+The chosen settings are saved to `results/run_config.json`, and the report is rebuilt from that file plus the saved rows, so its text always matches the run that produced it.
 
 Results go to `results/`:
 - `report.html`: one self-contained file with all plots and tables (open in a browser, or print it to PDF for the report);
 - `report.md` and `figures/*.png`;
+- `run_config.json`: the exact settings used for the run, so the report can be rebuilt and always matches;
 - `<campaign>/*.csv`: full time series at 50 Hz (body pose, speed, slip, every wheel's speed, torque and normal load, rocker and bogie angles, power, energy, drill depth/feed/thrust);
 - `<campaign>/summary.json`: one row of results per run.
+
+The full 0.30 m/s campaign of 16 Dec 2026 is archived in [`../docs/simulation/rev01_0p30/`](../docs/simulation/rev01_0p30/) (`report.html`, `report.md`, figures and summary rows).
 
 Rendered snapshots need OpenGL. On a desktop session this works as is; over SSH or without a display use `MUJOCO_GL=egl python3 run_tests.py` (NVIDIA driver), or add `--no-images`.
 

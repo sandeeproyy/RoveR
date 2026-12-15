@@ -248,6 +248,8 @@ def main():
     ap.add_argument("--angle", type=float, default=20)
     ap.add_argument("--heading", default="up", choices=["up", "down", "cross"])
     ap.add_argument("--friction", type=float, default=C.FRICTION_REGOLITH)
+    ap.add_argument("--max-speed", type=float, default=None,
+                    help=f"cap the full-stick speed in m/s (default {C.MAX_DRIVE_SPEED:.2f})")
     ap.add_argument("--auto", action="store_true", help="terrain: follow the planned path")
     ap.add_argument("--no-gamepad", action="store_true")
     ap.add_argument("--test-gamepad", action="store_true", help="only show what the controller sends, then exit")
@@ -255,6 +257,10 @@ def main():
     if a.test_gamepad:
         test_gamepad()
         return
+
+    global V_TOP
+    if a.max_speed:
+        V_TOP = max(0.02, min(V_TOP, a.max_speed))
 
     kw = dict(friction=a.friction)
     path = None
@@ -269,7 +275,7 @@ def main():
         kw.update(angle_deg=a.angle, heading=a.heading)
 
     sim = RoverSim(a.scene, **kw)
-    fol = WaypointFollower(path, v=0.2) if (path and a.auto) else None
+    fol = WaypointFollower(path, v=C.DRIVE_SPEED) if (path and a.auto) else None
     if path and len(path) > 1:
         sim.reset(yaw=math.atan2(path[1][1] - path[0][1], path[1][0] - path[0][0]))
     pad = Gamepad() if not a.no_gamepad else None

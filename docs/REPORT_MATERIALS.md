@@ -57,7 +57,8 @@ This is an index for writing the final project report ("Design, development and 
 | How the REV01 model is built from the CAD, how to run it | `mujoco_sim/README.md`, `cad_model/README.md`, `cad_model/CHANGES_REV00_to_REV01.md` |
 | Model check for REV01 (run it locally) | `cd mujoco_sim && python selfcheck.py` (checks mass, free base_link, mimics, wheel loads vs hand calculation, differential, terrain) |
 | Model check output, archived REV00 run | `docs/simulation/selfcheck_output.txt` |
-| Test campaigns, REV01 | run `cd mujoco_sim && python run_tests.py` → `mujoco_sim/results/` (report, figures, CSVs; not committed) |
+| Test campaigns, REV01 (current) | `cd mujoco_sim && python launcher.py` (point-and-click) or `python run_tests.py --speed 0.30` → `mujoco_sim/results/` (report, figures, CSVs; not committed) |
+| Archived REV01 full campaign at 0.30 m/s (16 Dec 2026) | `docs/simulation/rev01_0p30/report.html`, `report.md`, `figures/`, `run_config.json`, `*/summary.json` |
 | Test campaigns, archived REV00 as built / improved | `docs/simulation/as_built/report.md`, `docs/simulation/improved/report.md` (figures, snapshots, `*/summary.json`) |
 | Archived REV00 design study: speed, mass, wheel size, soil traction | `docs/simulation/design_study/summary.csv` (scripts: legacy `mujoco_sim/design_study.py`) |
 | Archived REV00 raw time series (50 Hz; wheel speed, torque, load, pose, energy) | `docs/simulation/data/as_built_timeseries.tar.xz`, `improved_timeseries.tar.xz` |

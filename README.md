@@ -42,22 +42,27 @@ What changed from REV00 — and from the preceding 197-solid REV01 export — is
 ```bash
 cd mujoco_sim
 pip install -r requirements.txt
+python launcher.py                  # point-and-click window: drive, self-check, campaign, report
 python selfcheck.py                 # must end with "ALL CHECKS PASSED"
-python run_tests.py --quick         # reduced campaign, a few minutes
+python run_tests.py --quick         # reduced campaign, a few minutes, 0.30 m/s
 python drive.py                     # drive it yourself (Xbox controller or keyboard)
 ```
+
+On Windows, double-click `mujoco_sim/Launch Lunar Rover.bat` to open the launcher without a terminal.
 
 `selfcheck.py` verifies that `base_link` is genuinely free-floating, all 16 URDF masses and inertias survive into MuJoCo, the two differential mimic constraints are active, visuals are separate from colliders, rover self-collision is off, and the rover settles on all six wheels with the hand-calculated loads.
 
 ## Current results at a glance
 
-- **Model validation:** **102/102** independent checks pass (`cad_model/validation_report.md`); total mass, CoG, inertias, meshes, joints and the parts-list reconciliation all agree with the STEP.
-- **Obstacles:** 100 mm step and one-side 100 mm block cleared at μ = 0.6 regolith.
-- **Slopes:** 15° up/down/cross succeeds; **30° up fails by sliding** (slip ≈ 1.9) at μ = 0.6, consistent with the archived REV00 finding that the rover needs μ ≈ 0.70 for a 30° climb. The result is reported honestly rather than tuned.
-- **Traverse:** both mare and highland crater fields reached the goal in the quick campaign.
-- **Drilling:** the 10 N feed-thrust limit is stable on level ground and up to 15°; on a 30° slope the safe thrust collapses, so the operating limit is ≤ 15°.
+Full campaign at **0.30 m/s** (software cap 0.32 m/s, MR-07 limit 0.35 m/s), μ = 0.60 regolith, lunar gravity. Regenerate with `cd mujoco_sim && python run_tests.py --speed 0.30`; the report is written to `mujoco_sim/results/report.html` and `report.md`.
 
-Full plots, tables and time series are regenerated into `mujoco_sim/results/` (`report.html`, `report.md`, `figures/`, per-campaign CSVs); the REV00 campaign remains archived under `docs/simulation/`.
+- **Model validation:** **102/102** independent checks pass (`cad_model/validation_report.md`); total mass, CoG, inertias, meshes, joints and the parts-list reconciliation all agree with the STEP.
+- **Obstacles:** 100 mm step and one-side 100 mm block cleared; 120 mm is above the 103 mm wheel radius and stops the rover.
+- **Slopes:** 25° up, 30° down and 35° across succeed; **30° up fails by sliding** (slip ≈ 1.4) at μ = 0.6, consistent with the archived REV00 finding that the rover needs μ ≈ 0.70 for a 30° climb. The result is reported honestly rather than tuned.
+- **Traverse:** all six mare/highland crater runs (three seeds each) reached the goal.
+- **Drilling:** the 10 N feed-thrust limit is stable on level ground and up to 15° in every direction, and up to 20° facing up or down the slope; across the slope it falls to 8.3 N at 20°, 5.3 N at 25° and 1.8 N at 30°. Operating limit: ≤ 15° for full thrust.
+
+Full plots, tables and time series are regenerated into `mujoco_sim/results/` (`report.html`, `report.md`, `figures/`, per-campaign CSVs). The 0.30 m/s campaign is archived in [`docs/simulation/rev01_0p30/`](docs/simulation/rev01_0p30/); the REV00 campaign remains under `docs/simulation/`.
 
 ## Provenance and caveats
 
