@@ -1,16 +1,6 @@
-# 🌑 Lunar Rover — 6-Wheel Rocker-Bogie (ROS 2 + Gazebo)
+# LUNAR REGOLITH ROVER(FINAL YEAR PROJECT)
 
-A physics-accurate **6-wheel rocker-bogie lunar rover** for **ROS 2 Humble +
-Gazebo Classic 11**, driving on a **lunar surface** (1.62 m/s² gravity, harsh
-sunlight, regolith, craters and rocks).
 
-- Rocker-bogie suspension modeled as a URDF tree: passive, damped rocker +
-  bogie pivots (simplified differential) so all six wheels track the terrain.
-- Skid-steer drive over all 6 wheels (`libgazebo_ros_diff_drive`) → drive with
-  `/cmd_vel`, get `/odom`, `/imu`, `/joint_states`, TF.
-- Fully parametric xacro — tune the whole rover from one file.
-- Two lunar worlds: an instant self-contained rock/crater scene, and an
-  optional generated **heightmap terrain** with rolling hills and 3D craters.
 
 > Full design notes, physics tuning table and roadmap are in **[PLAN.md](PLAN.md)**.
 
