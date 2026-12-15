@@ -1,4 +1,4 @@
-> **Historical REV00 design note (13 Dec 2026).** The REV01 drill sampler is modelled as four articulated links (`drill_mast`, `drill_carriage`, `auger`, `transfer_chute`, 3.535 kg total) with the 10 N feed-thrust limit, 300 rpm auger and 7.0 N*m fold effort; current REV01 values and assumptions are in `cad_model/README.md` and `cad_model/joint_table.csv`.
+> **Historical REV00 design note (13 Dec 2026).** The REV01 drill sampler is modelled as four articulated links (`drill_mast`, `drill_carriage`, `auger`, `transfer_chute`, 3.412103 kg total) with the 10 N feed-thrust limit, 300 rpm auger and 7.0 N*m fold effort (final Earth fold demand 6.498 N*m); current REV01 values and assumptions are in `cad_model/README.md` and `cad_model/joint_table.csv`.
 
 # Drill-sampler module (v2)
 

@@ -1,6 +1,6 @@
 # Report materials: where everything is
 
-To have another AI write the report, use [`REPORT_GENERATION_PROMPT.md`](REPORT_GENERATION_PROMPT.md) (written for the REV00 state; check the REV01 updates below and in `cad_model/CHANGES_REV00_to_REV01.md`).
+To have another AI write the report, use [`REPORT_GENERATION_PROMPT.md`](REPORT_GENERATION_PROMPT.md) (written for the REV00 state; the current final REV01 values are in `cad_model/README.md` and `cad_model/CHANGES_REV00_to_REV01.md`).
 
 This is an index for writing the final project report ("Design, development and experimental investigation of a lunar regolith sampling rover", Group G-10). It follows the chapters planned in the first progress report. The FEA results of the CAD parts are not in this repository yet; they are added separately.
 
@@ -22,14 +22,15 @@ This is an index for writing the final project report ("Design, development and 
 ## 3. Mechanical design (CAD)
 | What | File |
 |---|---|
-| Full assembly STEP, current REV01 | `cad/step/ROVER_MASTER_REV01_FINAL.step` |
+| Full assembly STEP, current final (82 top-level components, 179 visible solids) | `cad/step/ROVER_final.step` |
+| Full assembly STEP, preceding REV01 export (94 components, 197 solids) | `cad/step/ROVER_MASTER_REV01_FINAL.step` |
 | Full assembly STEP, archived REV00 (103 mm wheels; improved 206 mm wheels) | `cad/step/ROVER_MASTER_REV00_as_built.step`, `cad/step/ROVER_MASTER_REV00_improved_206mm_wheels.step` |
 | REV01 model overview, links, joints, conventions and assumptions | `cad_model/README.md` |
-| REV01 model summary | `cad_model/lunar_rover_rev01.urdf` (16 links, 15 joints, 22.883 kg; meshes in `cad_model/meshes/`) |
+| REV01 model summary | `cad_model/lunar_rover_rev01.urdf` (16 links, 15 joints, 21.355633 kg; meshes in `cad_model/meshes/`) |
 | REV01 changes from REV00 and the fixed URDF mesh-origin bug | `cad_model/CHANGES_REV00_to_REV01.md` |
-| REV01 traceability: all 197 visible STEP solids → links, material, mass, CoG | `cad_model/solid_to_link.csv` |
+| REV01 traceability: all 179 visible STEP solids → links, material, mass, CoG | `cad_model/solid_to_link.csv` |
 | REV01 mass, CoG, inertia, joint origins and joint table | `cad_model/link_mass_properties.csv`, `cad_model/joint_table.csv` |
-| REV01 independent validation (76/76 checks passed) | `cad_model/validation_report.md` |
+| REV01 independent validation (102/102 checks passed) | `cad_model/validation_report.md` |
 | Fusion renders, colour by material (REV00 era) | `docs/images/fusion_as_built_iso.png`, `fusion_as_built_side.png`, `fusion_improved_*.png` |
 | Drawings | `docs/drawings/chassis_drawing.pdf`, `docs/drawings/suspension_dimensions.pdf` |
 | Mechanism diagrams | `docs/diagrams/differential_diagram.png`, `differential_pivot.png`, `rocker_bogie_inside.png`, `exploded_mechanical.png`, `body_axial_clamp*.png` |
@@ -41,7 +42,7 @@ This is an index for writing the final project report ("Design, development and 
 |---|---|
 | Wheel loads, motor torque, axle and bearings, hub screws, suspension, frame | `docs/analysis/design_calcs.py` → `docs/analysis/design_calcs_output.txt`; also chapter "Design calculations" in the requirements doc |
 | Motor and mobility check | `docs/analysis/motor_and_mobility_check.md` |
-| Static wheel loads from the REV01 model (statics) | `mujoco_sim/rover_model.py` → `hand_wheel_loads()` (front 8.2 N, mid 4.9 N, rear 5.5 N per wheel on the Moon, total 37.1 N) |
+| Static wheel loads from the REV01 model (statics) | `mujoco_sim/rover_model.py` → `hand_wheel_loads()` (front 7.8 N, mid 4.45 N, rear 5.05 N per side on the Moon, total 34.6 N) |
 
 ## 5. FEA
 | What | File |

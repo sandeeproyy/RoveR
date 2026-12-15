@@ -1,7 +1,8 @@
 """RoverSim: one rover in one world, with a realistic drive-motor model,
 skid-steer and waypoint control, and per-step measurements.
 
-Motor model (each wheel, Rhino RMCS-5029 IG32 12 V gearmotor, 30 rpm version):
+Motor model (each wheel, final 177 g 37 mm gearmotor; the URDF keeps the
+selected IG32-class ratings as conservative caps):
   * speed loop: torque = KV * (w_ref - w), applied implicitly by MuJoCo;
   * torque-speed limit of a DC motor: |tau| <= tau_max * (1 - |w|/w_max)
     in the driving direction, up to tau_max when braking. REV01 uses the

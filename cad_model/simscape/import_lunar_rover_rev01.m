@@ -1,6 +1,6 @@
 %% Import the lunar rover REV01 URDF into Simscape Multibody
 % Requires: MATLAB + Simscape Multibody. Run from this folder.
-% Generated from Fusion ROVER_MASTER_REV01_FINAL (units m, kg, rad; X forward, Y left, Z up; ground Z = 0).
+% Generated from Fusion Rover_Final.f3z / ROVER_final.step (units m, kg, rad; X forward, Y left, Z up; ground Z = 0).
 here = fileparts(mfilename('fullpath'));
 urdf = fullfile(here, '..', 'lunar_rover_rev01.urdf');
 [mdl, info] = smimport(urdf, 'ModelName', 'lunar_rover_rev01_sm');  %#ok<ASGLU>
@@ -17,8 +17,8 @@ disp(info)  % lists any URDF items the importer did not map
 %    in the URDF collision origin) and a ground brick at Z = 0.
 % 3) Gravity: Mechanism Configuration -> [0 0 -9.81] (Earth test) or [0 0 -1.62] (Moon).
 % 4) Drive: actuate the six wheel revolute joints by torque or speed.
-%    URDF references: wheel effort 6.865 N*m (Rhino IG32 30 rpm rated torque),
-%    velocity 3.141593 rad/s (30 rpm -> 0.324 m/s at r = 0.10315 m).
+%    URDF references: wheel effort 6.865 N*m (selected IG32-class rated torque),
+%    velocity 3.141593 rad/s (30 rpm -> 0.324 m/s at r = 0.10315 m); final motor mass 177 g.
 % 5) Drill sampler joints (zero = deployed mast, carriage at top, chute deployed):
 %    mast_fold_joint    revolute   -1.570796..0 rad  effort 7.0 N*m    (0 = upright, -90 deg = folded on mast rest)
 %    drill_feed_joint   prismatic  -0.526..0 m       effort 10 N       (0 = top stroke, -0.526 m = full feed)

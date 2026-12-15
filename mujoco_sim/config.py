@@ -4,8 +4,9 @@ Units: metres, kilograms, seconds, radians, newtons.
 Frame: X forward (drill end), Y left, Z up. Ground at Z = 0 in the CAD pose.
 
 Rover geometry and link inertias come from cad_model/lunar_rover_rev01.urdf
-(exported from Fusion ROVER_MASTER_REV01_FINAL). Values marked ASSUMPTION are
-engineering estimates: change them here and every test picks them up.
+(exported from Fusion Rover_Final.f3z / ROVER_final.step). Values marked
+ASSUMPTION are engineering estimates: change them here and every test picks
+them up.
 """
 import math
 from pathlib import Path
@@ -35,8 +36,9 @@ SOLREF = (0.010, 1.0)             # contact time constant (s) and damping ratio:
 SOLIMP = (0.9, 0.95, 0.001, 0.5, 2.0)
 
 # ---------------------------------------------------------------- wheels
-# REV01 wheel-lunar-v2 (PETG in the CAD, 0.64513 kg each incl. hub and drive
-# sleeve): 206.29 mm over 24 grousers (contact radius 103.15 mm), 70 mm tread.
+# REV01 wheel-lunar-v2 (PETG tire 0.617962 kg + 6063-T5 hub 0.008602 kg =
+# 0.626564 kg each): 206.29 mm over 24 grousers (contact radius 103.15 mm),
+# 70 mm tread. There are no drive sleeves or adapter plates in the final export.
 # The URDF collision is a smooth cylinder at the grouser-tip radius; the
 # MuJoCo campaign uses the same rim radius + 24 grouser boxes as primitives so
 # the rover can key onto step edges as the real wheel does.
@@ -53,10 +55,11 @@ USE_CAD_COLLISION = True    # convex hulls for non-wheel links (collision/hulls.
 TRACK = 0.473               # tread centre-to-centre, left to right (CAD)
 
 # ---------------------------------------------------------------- drive motors
-# Rhino RMCS-5029 IG32 12 V gearmotor, 30 rpm version, 300 g (REV01).
-# URDF effort 6.865 N*m = rated torque (continuous max 7.355, break 9.807,
-# stall > 19.61); URDF velocity 3.141593 rad/s = 30 rpm rated speed.
-# The simulation uses these conservative rated values as the effort/speed cap.
+# Final 177 g gearmotor (parts list: Gearmotor 37mm 177g, equivalent density).
+# The URDF keeps the selected IG32-class ratings as conservative caps:
+# effort 6.865 N*m = rated torque (continuous max 7.355, break 9.807,
+# stall > 19.61); velocity 3.141593 rad/s = 30 rpm rated speed.
+# Replace these ratings if the final 177 g motor has a different datasheet.
 MOTOR_STALL_TORQUE = 6.865        # N*m, max wheel torque used (URDF effort = rated torque)
 MOTOR_NO_LOAD_SPEED = 3.141593    # rad/s (30 rpm rated speed; URDF velocity)
 MOTOR_RATED_TORQUE = 6.865        # N*m (continuous)
@@ -80,9 +83,9 @@ SUSP_DAMPING = 0.5                # N*m*s/rad, rocker and bogie pivots (bearings
 EQ_SOLREF = (0.005, 1.0)          # differential coupling stiffness
 
 # ---------------------------------------------------------------- extra masses
-# REV01 includes the battery (0.735 kg) and electronics box (1.53 kg) in
-# base_link, so no lumped payloads are added. The mechanism is kept for
-# future sensitivity studies: list of (name, mass kg, (x, y, z) m, box half-sizes).
+# REV01 includes the final battery (1.500 kg), electronics box (0.500 kg) and
+# covers in base_link, so no lumped payloads are added. The mechanism is kept
+# for future sensitivity studies: list of (name, mass kg, (x, y, z) m, box half-sizes).
 PAYLOADS = []
 
 CHUTE_AWAY = -0.872665            # rad, chute tilted away (REV01 chute_tilt_joint lower limit -50 deg)
@@ -91,7 +94,7 @@ CHUTE_AWAY = -0.872665            # rad, chute tilted away (REV01 chute_tilt_joi
 # (docs/analysis/drill_sampler_design.md, cad_model/joint_table.csv).
 DRILL_AXIS_XY = (0.320, 0.0)
 DRILL_THRUST_MAX = 10.0           # N, REV01 design feed-thrust limit (drill_feed_joint effort)
-DRILL_TORQUE_STALL = 0.981        # N*m, REV01 auger motor effort (RMCS-3035 continuous)
+DRILL_TORQUE_STALL = 0.981        # N*m, REV01 auger motor effort (10 kg*cm continuous class)
 DRILL_THRUST_LIMIT = 10.0         # N, feed controller force limit
 
 # Drill mechanism (REV01 URDF: mast_fold, drill_feed, auger_spin, chute_tilt)

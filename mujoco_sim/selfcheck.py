@@ -34,7 +34,7 @@ def main():
     M, cog, _ = RM.total_mass_and_cog()
     links, joints = RM.parse_urdf()
     m_cad = sum(L["mass"] for L in links.values())
-    check("CAD mass (URDF = Fusion REV01 export)", abs(m_cad - 22.883) < 0.05,
+    check("CAD mass (URDF = final Fusion export)", abs(m_cad - 21.356) < 0.05,
           f"{m_cad:.3f} kg + payloads {M - m_cad:.2f} kg = {M:.3f} kg")
     print(f"       CoG = ({1000 * cog[0]:.1f}, {1000 * cog[1]:.1f}, {1000 * cog[2]:.1f}) mm")
 
@@ -104,12 +104,12 @@ def main():
           f"{v:.3f} m/s, drift {sim.log[-1]['y']:.3f} m")
     print(f"       speed: {rate:.0f} steps/s ({rate * C.TIMESTEP:.1f}x real time)")
 
-    # differential: lift the front-left wheel with a vertical force (12 N, more than its 8.2 N load)
+    # differential: lift the front-left wheel with a vertical force (12 N, well above its ~6 N load)
     # and check the rockers mirror
     sim = RoverSim("flat")
     sim.settle(1.0)
     i = RM.WHEELS.index("wheel_front_left")
-    sim.d.xfrc_applied[sim.wheel_body[i]] = [0, 0, 12.0, 0, 0, 0]   # > its 8.2 N lunar load
+    sim.d.xfrc_applied[sim.wheel_body[i]] = [0, 0, 12.0, 0, 0, 0]   # > its ~6 N lunar load
     sim.log.clear()
     sim.step(2.0)
     sim.d.xfrc_applied[:] = 0

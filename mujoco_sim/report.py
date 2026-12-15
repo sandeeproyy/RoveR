@@ -369,13 +369,13 @@ def build():
 ASSUMPTIONS = [
     f"Gravity {C.G_MOON} m/s². Rigid ground: MuJoCo does not model wheel sinkage or soil shear (terramechanics); "
     f"regolith is represented by a friction coefficient of {C.FRICTION_REGOLITH} (loose case {C.FRICTION_LOOSE}), rock/step {C.FRICTION_ROCK}.",
-    "Rover geometry, link masses and inertias from the Fusion REV01 export (cad_model/lunar_rover_rev01.urdf, "
-    "REV01: 16 links, 15 joints, 197 visible STEP solids). The bevel differential is an exact constraint "
+    "Rover geometry, link masses and inertias from the final Fusion export (cad_model/lunar_rover_rev01.urdf, "
+    "REV01: 16 links, 15 joints, 179 visible STEP solids). The bevel differential is an exact constraint "
     "(left rocker = −right rocker, gear = 0.5 × right rocker).",
-    "The model is the Fusion assembly ROVER_MASTER_REV01_FINAL: battery (0.735 kg) and electronics (1.53 kg) are "
-    "included in base_link in the CAD, so no lumped payloads are added; total {:.3f} kg. The drill sampler is "
-    "articulated (mast fold, 526 mm lead-screw feed, 300 rpm auger, transfer chute).".format(RM.total_mass_and_cog()[0]),
-    f"Drive motors: Rhino RMCS-5029 IG32 30 rpm gearmotors; the simulation caps wheel torque at the rated "
+    "The model is the final Fusion assembly Rover_Final.f3z / ROVER_final.step: battery (1.500 kg) and electronics "
+    "(0.500 kg) are included in base_link in the CAD, so no lumped payloads are added; total {:.3f} kg. The drill "
+    "sampler is articulated (mast fold, 526 mm lead-screw feed, 300 rpm auger, transfer chute).".format(RM.total_mass_and_cog()[0]),
+    f"Drive motors: final 177 g gearmotors; the simulation caps wheel torque at the selected IG32-class rated "
     f"{C.MOTOR_STALL_TORQUE} N·m and wheel speed at 3.141593 rad/s (URDF effort/velocity), with a linear "
     f"torque–speed curve and a current model using {C.MOTOR_STALL_CURRENT} A stall current (assumed). Drill feed "
     f"limit {C.DRILL_THRUST_MAX:.0f} N, auger torque {C.DRILL_TORQUE_STALL} N·m.",
@@ -397,8 +397,8 @@ def write():
     secs, req, findings = build()
     today = dt.date.today().isoformat()
     md = [f"# Lunar rover simulation report: REV01 design\n\nGenerated {today} by `mujoco_sim/report.py` (MuJoCo, lunar gravity).\n",
-          "Model: Fusion `ROVER_MASTER_REV01_FINAL`, exported to `cad_model/lunar_rover_rev01.urdf` "
-          "(16 links, 15 joints, 22.883 kg).\n",
+          "Model: Fusion `Rover_Final.f3z` / `ROVER_final.step`, exported to `cad_model/lunar_rover_rev01.urdf` "
+          "(16 links, 15 joints, 21.356 kg).\n",
           "## Requirements check\n", _md_table([["requirement", "result", "details"]] + [list(r) for r in req]) if req else "_no runs yet_",
           "\n## Key findings\n", "\n".join(f"- {f}" for f in findings), ""]
     for title, paras, tbl, imgs in secs:
@@ -436,7 +436,7 @@ th{background:#f2f2f2}.pass{background:#e3f5e1}.fail{background:#fbe3e1}figure{m
 figcaption{font-size:12px;color:#666}h1{border-bottom:2px solid #333}"""
     H = [f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>Lunar rover simulation report</title><style>{css}</style></head><body>",
          f"<h1>Lunar rover simulation report: REV01 design</h1><p>Generated {today} with MuJoCo, lunar gravity {C.G_MOON} m/s². "
-         "Model: Fusion ROVER_MASTER_REV01_FINAL (16 links, 15 joints, 22.883 kg).</p>",
+         "Model: Fusion Rover_Final.f3z / ROVER_final.step (16 links, 15 joints, 21.356 kg).</p>",
          "<h2>Requirements check</h2>", tbl_html([["requirement", "result", "details"]] + [list(r) for r in req]) if req else "<p>No runs yet.</p>",
          "<h2>Key findings</h2><ul>" + "".join(f"<li>{html.escape(f)}</li>" for f in findings) + "</ul>"]
     for title, paras, tbl, imgs in secs:

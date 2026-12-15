@@ -44,7 +44,7 @@ class Launcher(tk.Tk):
 
         f = ttk.LabelFrame(top, text="Model", padding=8)
         f.grid(row=0, column=0, sticky="nsew", padx=4)
-        ttk.Label(f, text="REV01\nFusion ROVER_MASTER_REV01_FINAL\n206 mm wheels, 22.88 kg\n4-DOF drill sampler").pack(anchor="w")
+        ttk.Label(f, text="REV01\nFusion Rover_Final.f3z\n206 mm wheels, 21.36 kg\n4-DOF drill sampler").pack(anchor="w")
 
         f = ttk.LabelFrame(top, text="Scene to drive", padding=8)
         f.grid(row=0, column=1, sticky="nsew", padx=4)

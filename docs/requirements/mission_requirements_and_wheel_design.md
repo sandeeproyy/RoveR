@@ -1,4 +1,4 @@
-> **REV00-era baseline (13 Dec 2026).** The requirement IDs MR-01 to MR-27 are still the mission requirements, but the mass, wheel and motor figures in this document describe the earlier 15.5 kg REV00 concept. Current REV01 values (22.883 kg CAD mass, 206.3 mm wheels, 30 rpm Rhino IG32 drives, 10 N drill feed limit, 0.32 m/s software cap) are in `cad_model/README.md` and `cad_model/CHANGES_REV00_to_REV01.md`.
+> **REV00-era baseline (13 Dec 2026).** The requirement IDs MR-01 to MR-27 are still the mission requirements, but the mass, wheel and motor figures in this document describe the earlier 15.5 kg REV00 concept. Current REV01 final values (21.355633 kg visible mass, 206.3 mm wheels, final 177 g gearmotors with selected 30 rpm ratings, 10 N drill feed limit, 0.32 m/s software cap) are in `cad_model/README.md` and `cad_model/CHANGES_REV00_to_REV01.md`.
 
 <!-- Text copy of mission_requirements_and_wheel_design.docx (13 Dec 2026). -->
 
