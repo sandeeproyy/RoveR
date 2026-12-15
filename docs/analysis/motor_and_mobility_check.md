@@ -1,3 +1,5 @@
+> **Historical REV00 analysis (13 Dec 2026).** This note evaluates the REV00 rover with 37 mm 60 rpm wheel motors and is kept for the design history. REV01 uses six Rhino RMCS-5029 IG32 30 rpm wheel motors (6.865 N*m rated effort, 0.324 m/s) and a 22.883 kg CAD mass including battery and electronics; current values and assumptions are in `cad_model/README.md`, `cad_model/link_mass_properties.csv` and `mujoco_sim/config.py`.
+
 # Motor and mobility check
 
 Updated 2026-12-13 for `ROVER_MASTER_REV00` with chassis v39 and the **drill-sampler v2**.

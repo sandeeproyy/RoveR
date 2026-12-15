@@ -1,3 +1,5 @@
+> **Historical REV00 change log (14 Dec 2026).** The current design is REV01; what changed from REV00 is in `cad_model/CHANGES_REV00_to_REV01.md` and `cad_model/README.md`. The simulation code in `mujoco_sim/` now targets REV01, while the REV00 campaign results linked below remain archived under `docs/simulation/`.
+
 # Change log: CAD export, Fusion appearance, simulation and design study (2026-12-14)
 
 ## 1. What was changed in the Fusion design (ROVER_MASTER_REV00)

@@ -1,3 +1,5 @@
+> **Historical planning document:** this early ROS 2 / Gazebo Classic concept plan predates the REV00 and REV01 CAD exports and the MuJoCo simulation pipeline. Current model and instructions: `README.md`, `cad_model/README.md`, `mujoco_sim/README.md`.
+
 # Lunar Rover (6-Wheel Rocker-Bogie) — Detailed Build & Simulation Plan
 
 Target stack: **Ubuntu 22.04 · ROS 2 Humble · Gazebo Classic 11**

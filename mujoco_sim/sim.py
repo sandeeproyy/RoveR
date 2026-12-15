@@ -1,11 +1,13 @@
 """RoverSim: one rover in one world, with a realistic drive-motor model,
 skid-steer and waypoint control, and per-step measurements.
 
-Motor model (each wheel, 37 mm 12 V gearmotor, 60 rpm version):
+Motor model (each wheel, Rhino RMCS-5029 IG32 12 V gearmotor, 30 rpm version):
   * speed loop: torque = KV * (w_ref - w), applied implicitly by MuJoCo;
-  * torque-speed limit of a DC motor: |tau| <= tau_stall * (1 - |w|/w_noload)
-    in the driving direction, up to tau_stall when braking;
-  * current I = I0 + (Istall - I0) * |tau| / tau_stall, power = V * I.
+  * torque-speed limit of a DC motor: |tau| <= tau_max * (1 - |w|/w_max)
+    in the driving direction, up to tau_max when braking. REV01 uses the
+    conservative rated torque 6.865 N*m and 30 rpm rated speed 3.141593 rad/s
+    (URDF effort/velocity) as tau_max / w_max;
+  * current I = I0 + (Istall - I0) * |tau| / tau_max, power = V * I.
 Parking switches every wheel to a position hold limited to BRAKE_TORQUE
 (a non-back-drivable gearbox).
 """
@@ -64,9 +66,9 @@ class RoverSim:
             jid = lambda n: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, n)  # noqa: E731
             self.da = dict(mast=aid("a_mast"), feed=aid("a_feed"), auger=aid("a_auger"), chute=aid("a_chute"))
             self.dq = {k: m.jnt_qposadr[jid(n)] for k, n in (("mast", "mast_fold_joint"), ("feed", "drill_feed_joint"),
-                                                           ("auger", "drill_auger_joint"), ("chute", "chute_joint"))}
-            self.dv = {k: m.jnt_dofadr[jid(n)] for k, n in (("feed", "drill_feed_joint"), ("auger", "drill_auger_joint"))}
-            self.auger_body = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "drill_auger")
+                                                           ("auger", "auger_spin_joint"), ("chute", "chute_tilt_joint"))}
+            self.dv = {k: m.jnt_dofadr[jid(n)] for k, n in (("feed", "drill_feed_joint"), ("auger", "auger_spin_joint"))}
+            self.auger_body = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "auger")
             self.feed_lo = float(m.jnt_range[jid("drill_feed_joint")][0])
         self.total_mass = float(np.sum(m.body_mass))
         self.w_ref = np.zeros(6)
@@ -82,7 +84,7 @@ class RoverSim:
         self.reset()
 
     # ------------------------------------------------------------ setup
-    def reset(self, pos=None, yaw=None, lift=0.012):
+    def reset(self, pos=None, yaw=None, lift=0.002):
         m, d = self.m, self.d
         mujoco.mj_resetData(m, d)
         p = np.array(self.info["spawn"] if pos is None else pos, dtype=float)

@@ -3,9 +3,9 @@
 
     python launcher.py          (Linux: python3 launcher.py; needs  sudo apt install python3-tk)
 
-Pick the design and the scene, then press a button: drive with the Xbox controller or the
-keyboard, check the controller, run the self-check or the test campaign, open the report.
-Output of the scripts appears in the window.
+The model is the REV01 rover. Pick a scene, then press a button: drive with the Xbox
+controller or the keyboard, check the controller, run the self-check or the test
+campaign, open the report. Output of the scripts appears in the window.
 """
 import os
 import queue
@@ -33,7 +33,6 @@ class Launcher(tk.Tk):
         top.pack(fill="x")
 
         # ---- choices
-        self.design = tk.StringVar(value="as_built")
         self.scene = tk.StringVar(value="track")
         self.kind = tk.StringVar(value="mare")
         self.seed = tk.IntVar(value=1)
@@ -43,10 +42,9 @@ class Launcher(tk.Tk):
         self.auto = tk.BooleanVar(value=False)
         self.quick = tk.BooleanVar(value=True)
 
-        f = ttk.LabelFrame(top, text="Design", padding=8)
+        f = ttk.LabelFrame(top, text="Model", padding=8)
         f.grid(row=0, column=0, sticky="nsew", padx=4)
-        ttk.Radiobutton(f, text="As built (Fusion, 103 mm wheels)", variable=self.design, value="as_built").pack(anchor="w")
-        ttk.Radiobutton(f, text="Improved (206 mm wheels)", variable=self.design, value="improved").pack(anchor="w")
+        ttk.Label(f, text="REV01\nFusion ROVER_MASTER_REV01_FINAL\n206 mm wheels, 22.88 kg\n4-DOF drill sampler").pack(anchor="w")
 
         f = ttk.LabelFrame(top, text="Scene to drive", padding=8)
         f.grid(row=0, column=1, sticky="nsew", padx=4)
@@ -83,7 +81,6 @@ class Launcher(tk.Tk):
         ttk.Button(b, text="Self-check", command=lambda: self.run(["selfcheck.py"])).pack(side="left", padx=3)
         ttk.Button(b, text="Run test campaign", command=self.tests).pack(side="left", padx=3)
         ttk.Checkbutton(b, text="quick", variable=self.quick).pack(side="left")
-        ttk.Button(b, text="Design study", command=lambda: self.run(["design_study.py"])).pack(side="left", padx=3)
         ttk.Button(b, text="Open report", command=self.report).pack(side="left", padx=3)
         ttk.Button(b, text="■ Stop", command=self.stop).pack(side="right", padx=3)
 
@@ -99,7 +96,7 @@ class Launcher(tk.Tk):
 
     # ------------------------------------------------------------ actions
     def drive(self):
-        a = ["drive.py", "--design", self.design.get(), "--scene", self.scene.get()]
+        a = ["drive.py", "--scene", self.scene.get()]
         sc = self.scene.get()
         if sc == "terrain":
             a += ["--kind", self.kind.get(), "--seed", str(self.seed.get())]
@@ -112,15 +109,15 @@ class Launcher(tk.Tk):
         self.run(a)
 
     def tests(self):
-        a = ["run_tests.py", "--design", self.design.get()]
+        a = ["run_tests.py"]
         if self.quick.get():
             a.append("--quick")
         self.run(a)
 
     def report(self):
-        d = HERE / ("results" if self.design.get() == "as_built" else "results_improved") / "report.html"
+        d = HERE / "results" / "report.html"
         if not d.exists():
-            messagebox.showinfo("No report yet", f"{d.name} not found.\nRun the test campaign for this design first.")
+            messagebox.showinfo("No report yet", f"{d.name} not found.\nRun the test campaign first.")
             return
         webbrowser.open(d.as_uri())
 

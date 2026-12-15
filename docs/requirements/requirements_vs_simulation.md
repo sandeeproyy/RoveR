@@ -1,3 +1,5 @@
+> **Archived REV00 analysis (14 Dec 2026).** This page evaluates the REV00 design (`ROVER_MASTER_REV00`) using the archived simulation results in `docs/simulation/`. The current design is REV01 (`ROVER_MASTER_REV01_FINAL`, 22.883 kg, 206.3 mm wheels, 10 N feed limit, 30 rpm Rhino IG32 drives); see `cad_model/README.md`, `cad_model/CHANGES_REV00_to_REV01.md` and run `mujoco_sim/selfcheck.py` or `run_tests.py` for REV01.
+
 # Mission requirements vs. simulation results (14 Dec 2026)
 
 This table updates the status column of `mission_requirements_and_wheel_design.md` (13 Dec) using the MuJoCo lunar simulation. The model is built from the Fusion master `ROVER_MASTER_REV00`.

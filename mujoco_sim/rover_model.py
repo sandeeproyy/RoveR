@@ -1,13 +1,15 @@
-"""Build the MuJoCo (MJCF) model of the rover from cad_model/lunar_rover.urdf.
+"""Build the MuJoCo (MJCF) model of the REV01 rover from cad_model/lunar_rover_rev01.urdf.
 
 The URDF is read at run time, so a re-export from Fusion is picked up
 automatically. What this adds on top of the URDF:
   * the bevel differential as equality constraints (left rocker = -right,
     gear = 0.5 x right), which MuJoCo enforces exactly;
-  * contact shapes: convex pieces cut from the CAD meshes (collision/hulls.json,
+  * contact shapes: rim + grouser primitives for the wheels, two boxes for the
+    chassis, and one convex hull per remaining CAD link mesh (collision/hulls.json,
     make_collision.py), or simple primitives if that file is missing;
-  * battery and electronics (not in the CAD yet) as lumped masses (config.PAYLOADS);
-  * one torque-limited speed-controlled actuator per wheel.
+  * optional lumped payloads (config.PAYLOADS; empty for REV01 because the
+    battery and electronics are in base_link in the CAD);
+  * one torque-limited speed-controlled actuator per wheel and four drill actuators.
 """
 import json
 import math
@@ -17,12 +19,33 @@ import numpy as np
 
 import config as C
 
-URDF_PATH = C.ROOT.parent / "cad_model" / "lunar_rover.urdf"
+URDF_PATH = C.ROOT.parent / "cad_model" / "lunar_rover_rev01.urdf"
 
 WHEELS = ["wheel_front_left", "wheel_mid_left", "wheel_rear_left",
           "wheel_front_right", "wheel_mid_right", "wheel_rear_right"]
 LEFT_WHEELS = WHEELS[:3]
 RIGHT_WHEELS = WHEELS[3:]
+
+# Visual-only colours (the REV01 URDF carries no material blocks).
+LINK_COLORS = {
+    "base_link": "0.72 0.74 0.78 1",
+    "rocker_right": "0.25 0.36 0.52 1",
+    "rocker_left": "0.25 0.36 0.52 1",
+    "bogie_right": "0.31 0.43 0.60 1",
+    "bogie_left": "0.31 0.43 0.60 1",
+    "diff_gear": "0.58 0.58 0.60 1",
+    "drill_mast": "0.78 0.79 0.82 1",
+    "drill_carriage": "0.50 0.34 0.24 1",
+    "auger": "0.68 0.69 0.72 1",
+    "transfer_chute": "0.92 0.55 0.16 1",
+}
+
+# base_link collision boxes in the base_link frame (metres), approximating the
+# chassis hull and the front hinge / fold-gearmotor cluster (REV01 geometry).
+BASE_BOXES = [
+    ("base_link_collision_chassis", (0.0100, -0.0002, 0.2937), (0.2466, 0.1375, 0.0624)),
+    ("base_link_collision_hinge", (0.26135, 0.0, 0.3917), (0.02535, 0.117, 0.0717)),
+]
 
 
 def _f(s):
@@ -62,6 +85,7 @@ def parse_urdf(path=URDF_PATH):
     for jn in root.findall("joint"):
         lim = jn.find("limit")
         mim = jn.find("mimic")
+        dyn = jn.find("dynamics")
         joints[jn.get("name")] = dict(
             type=jn.get("type"),
             parent=jn.find("parent").get("link"),
@@ -70,6 +94,9 @@ def parse_urdf(path=URDF_PATH):
             axis=_f(jn.find("axis").get("xyz")) if jn.find("axis") is not None else [0, 0, 1],
             lower=float(lim.get("lower")) if lim is not None and lim.get("lower") else None,
             upper=float(lim.get("upper")) if lim is not None and lim.get("upper") else None,
+            effort=float(lim.get("effort")) if lim is not None and lim.get("effort") else None,
+            velocity=float(lim.get("velocity")) if lim is not None and lim.get("velocity") else None,
+            damping=float(dyn.get("damping")) if dyn is not None and dyn.get("damping") is not None else None,
             mimic=(mim.get("joint"), float(mim.get("multiplier", 1)), float(mim.get("offset", 0)))
             if mim is not None else None,
         )
@@ -176,6 +203,11 @@ def rover_parts(use_meshes=True):
     for mn, rgba in mats.items():
         spec = "0.5" if "steel" in mn or "alumin" in mn or mn == "brass" else "0.15"
         assets.append(f'<material name="mat_{mn}" rgba="{rgba}" specular="{spec}" shininess="0.4"/>')
+    for ln in links:
+        rgba = ("0.13 0.13 0.14 1" if ln.startswith("wheel")
+                else LINK_COLORS.get(ln, "0.72 0.74 0.78 1"))
+        spec = "0.15" if ln.startswith("wheel") else "0.35"
+        assets.append(f'<material name="link_{ln}" rgba="{rgba}" specular="{spec}" shininess="0.35"/>')
     hulls = load_hulls()
     if hulls:
         for ln, hl in hulls.items():
@@ -214,11 +246,14 @@ def rover_parts(use_meshes=True):
         else:
             jn, j = joint
             ax = _fmt(j["axis"])
+            jd = j.get("damping")
             if j["type"] == "continuous":
-                s.append(f'{indent}  <joint name="{jn}" type="hinge" axis="{ax}" damping="0.02"/>')
+                damp = jd if jd is not None else C.JOINT_DAMPING
+                s.append(f'{indent}  <joint name="{jn}" type="hinge" axis="{ax}" damping="{damp}"/>')
             elif j["type"] == "prismatic":
+                damp = jd if jd is not None else 1.0
                 s.append(f'{indent}  <joint name="{jn}" type="slide" axis="{ax}" limited="true" '
-                         f'range="{j["lower"]:.6f} {j["upper"]:.6f}" damping="5" armature="0.01"/>')
+                         f'range="{j["lower"]:.6f} {j["upper"]:.6f}" damping="{damp}" armature="0.01"/>')
             else:
                 lo, hi = j["lower"], j["upper"]
                 if jn.startswith("rocker"):
@@ -238,24 +273,23 @@ def rover_parts(use_meshes=True):
                  f'fullinertia="{_fmt(inertia)}"/>')
         if use_meshes:
             for k, v in enumerate(L["visuals"]):
-                mat = f'mat_{v["material"]}' if v["rgba"] else "frame"
+                mat = f'mat_{v["material"]}' if v["rgba"] else f'link_{link}'
                 s.append(f'{indent}  <geom class="vis" type="mesh" mesh="m_{link}_{k}" material="{mat}"/>')
-        # collision shapes: CAD-derived convex pieces if available, else primitives
-        if hulls and link in hulls and link != "drill_auger":        # the auger meets the soil model, not the ground
-            cls = "wheel" if link.startswith("wheel") else "arm"
-            for k in range(len(hulls[link])):
-                s.append(f'{indent}  <geom class="{cls}" type="mesh" mesh="c_{link}_{k}"/>')
-        elif link.startswith("wheel"):
+        # collision shapes: wheel primitives, base boxes, convex CAD pieces for the other links
+        if link.startswith("wheel"):
             s += [indent + "  " + g for g in _wheel_geoms(link)]
+        elif link == "base_link":
+            for bname, bpos, bsize in BASE_BOXES:
+                s.append(f'{indent}  <geom name="{bname}" class="arm" type="box" size="{_fmt(bsize)}" pos="{_fmt(bpos)}"/>')
+        elif link == "auger":
+            pass                                                   # the auger meets the soil model, not the ground
+        elif hulls and link in hulls:
+            for k in range(len(hulls[link])):
+                s.append(f'{indent}  <geom class="arm" type="mesh" mesh="c_{link}_{k}"/>')
         elif link.startswith(("rocker", "bogie")):
             s += [indent + "  " + g for g in _arm_capsules(link, links, joints)]
-        elif link == "base_link":
-            # belly: base plate underside at z = 0.180, frame -236..+256 in x, +/-135 in y
-            s.append(f'{indent}  <geom name="belly" class="arm" type="box" size="0.246 0.135 0.0125" pos="0.010 0 0.1925"/>')
-            # chassis box outline (top frame) so rollovers are caught
-            s.append(f'{indent}  <geom name="frame_top" class="arm" type="box" size="0.246 0.135 0.0105" pos="0.010 0 0.2925"/>')
         if link == "base_link":
-            if not use_meshes and not hulls:
+            if not use_meshes:
                 s.append(f'{indent}  <geom class="vis" type="box" size="0.246 0.135 0.06" pos="0.010 0 0.242"/>')
             for name, m, p, hs in payloads(links, joints):
                 ix = m / 3 * (hs[1] ** 2 + hs[2] ** 2)
@@ -267,9 +301,9 @@ def rover_parts(use_meshes=True):
                 s.append(f'{indent}  </body>')
             s.append(f'{indent}  <site name="drill_axis" pos="{C.DRILL_AXIS_XY[0]} {C.DRILL_AXIS_XY[1]} 0.30" size="0.01" rgba="1 0 0 1"/>')
             s.append(f'{indent}  <site name="imu" pos="0.018 0 0.235" size="0.01"/>')
-            # chase camera that follows the rover
-            s.append(f'{indent}  <camera name="chase" mode="trackcom" pos="-1.35 -1.05 0.85" xyaxes="{_chase_xyaxes()}"/>')
-            s.append(f'{indent}  <camera name="side" mode="trackcom" pos="0.0 -1.6 0.35" xyaxes="1 0 0 0 0.12 1"/>')
+            # chase camera that follows the rover (REV01 is 0.80 m long, 0.82 m tall)
+            s.append(f'{indent}  <camera name="chase" mode="trackcom" pos="-1.75 -1.35 1.05" xyaxes="{_chase_xyaxes()}"/>')
+            s.append(f'{indent}  <camera name="side" mode="trackcom" pos="0.0 -2.0 0.45" xyaxes="1 0 0 0 0.12 1"/>')
         elif link.startswith("diff"):
             pass
         for jn, j in children.get(link, []):
@@ -293,10 +327,10 @@ def rover_parts(use_meshes=True):
         act.append(f'<general name="a_feed" joint="drill_feed_joint" gaintype="fixed" biastype="affine" '
                    f'gainprm="{C.FEED_KP}" biasprm="0 {-C.FEED_KP} {-C.FEED_KV}" forcelimited="true" '
                    f'forcerange="{-C.DRILL_THRUST_LIMIT} {C.DRILL_THRUST_LIMIT}"/>')
-        act.append(f'<general name="a_auger" joint="drill_auger_joint" gaintype="fixed" biastype="affine" '
+        act.append(f'<general name="a_auger" joint="auger_spin_joint" gaintype="fixed" biastype="affine" '
                    f'gainprm="{C.AUGER_KV}" biasprm="0 0 {-C.AUGER_KV}" forcelimited="true" '
                    f'forcerange="{-C.DRILL_TORQUE_STALL} {C.DRILL_TORQUE_STALL}"/>')
-        act.append(f'<general name="a_chute" joint="chute_joint" gaintype="fixed" biastype="affine" '
+        act.append(f'<general name="a_chute" joint="chute_tilt_joint" gaintype="fixed" biastype="affine" '
                    f'gainprm="{C.CHUTE_KP}" biasprm="0 {-C.CHUTE_KP} {-C.CHUTE_KV}" forcelimited="true" '
                    f'forcerange="{-C.CHUTE_TORQUE} {C.CHUTE_TORQUE}"/>')
     actuators = "\n    ".join(act)
@@ -314,8 +348,8 @@ def rover_parts(use_meshes=True):
 
 
 def _chase_xyaxes():
-    pos = np.array([-1.35, -1.05, 0.85])
-    target = np.array([0.0, 0.0, 0.15])
+    pos = np.array([-1.75, -1.35, 1.05])
+    target = np.array([0.0, 0.0, 0.25])
     f = target - pos
     f /= np.linalg.norm(f)
     x = np.cross(f, [0, 0, 1.0])

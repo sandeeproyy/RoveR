@@ -1,6 +1,6 @@
 # Report materials: where everything is
 
-To have another AI write the report, use [`REPORT_GENERATION_PROMPT.md`](REPORT_GENERATION_PROMPT.md).
+To have another AI write the report, use [`REPORT_GENERATION_PROMPT.md`](REPORT_GENERATION_PROMPT.md) (written for the REV00 state; check the REV01 updates below and in `cad_model/CHANGES_REV00_to_REV01.md`).
 
 This is an index for writing the final project report ("Design, development and experimental investigation of a lunar regolith sampling rover", Group G-10). It follows the chapters planned in the first progress report. The FEA results of the CAD parts are not in this repository yet; they are added separately.
 
@@ -15,18 +15,22 @@ This is an index for writing the final project report ("Design, development and 
 ## 2. Mission and design requirements
 | What | File |
 |---|---|
-| Mission statement, 27 requirements (MR-01…MR-27), design codes, wheel design study, hand calculations | `docs/requirements/mission_requirements_and_wheel_design.md` (+ `.docx`) |
-| Requirements checked against the simulation | `docs/requirements/requirements_vs_simulation.md` |
+| Mission statement, 27 requirements (MR-01–MR-27), design codes, wheel design study, hand calculations | `docs/requirements/mission_requirements_and_wheel_design.md` (+ `.docx`) |
+| Requirements checked against the archived REV00 simulation | `docs/requirements/requirements_vs_simulation.md` |
 | System requirement / architecture diagrams | `docs/diagrams/system_requirements_1.png`, `system_requirements_2.png`, `mermaid_workflow.png`, `diagram_2026-09-30_*.png` |
 
 ## 3. Mechanical design (CAD)
 | What | File |
 |---|---|
-| Full assembly STEP, as built (103 mm wheels) | `cad/step/ROVER_MASTER_REV00_as_built.step` |
-| Full assembly STEP, improved (206 mm wheels) | `cad/step/ROVER_MASTER_REV00_improved_206mm_wheels.step` |
-| Parts list: 130 occurrences with link, material, mass, CoG | `cad_model/parts_list.csv` |
-| Mass, CoG and inertia per moving part | `cad_model/link_mass_properties.csv`, `cad_model/README.md` (mass breakdown) |
-| Fusion renders, colour by material | `docs/images/fusion_as_built_iso.png`, `fusion_as_built_side.png`, `fusion_improved_*.png` |
+| Full assembly STEP, current REV01 | `cad/step/ROVER_MASTER_REV01_FINAL.step` |
+| Full assembly STEP, archived REV00 (103 mm wheels; improved 206 mm wheels) | `cad/step/ROVER_MASTER_REV00_as_built.step`, `cad/step/ROVER_MASTER_REV00_improved_206mm_wheels.step` |
+| REV01 model overview, links, joints, conventions and assumptions | `cad_model/README.md` |
+| REV01 model summary | `cad_model/lunar_rover_rev01.urdf` (16 links, 15 joints, 22.883 kg; meshes in `cad_model/meshes/`) |
+| REV01 changes from REV00 and the fixed URDF mesh-origin bug | `cad_model/CHANGES_REV00_to_REV01.md` |
+| REV01 traceability: all 197 visible STEP solids → links, material, mass, CoG | `cad_model/solid_to_link.csv` |
+| REV01 mass, CoG, inertia, joint origins and joint table | `cad_model/link_mass_properties.csv`, `cad_model/joint_table.csv` |
+| REV01 independent validation (76/76 checks passed) | `cad_model/validation_report.md` |
+| Fusion renders, colour by material (REV00 era) | `docs/images/fusion_as_built_iso.png`, `fusion_as_built_side.png`, `fusion_improved_*.png` |
 | Drawings | `docs/drawings/chassis_drawing.pdf`, `docs/drawings/suspension_dimensions.pdf` |
 | Mechanism diagrams | `docs/diagrams/differential_diagram.png`, `differential_pivot.png`, `rocker_bogie_inside.png`, `exploded_mechanical.png`, `body_axial_clamp*.png` |
 | Early design renders and animations | `docs/images/early_design/`, `docs/media/*.avi`, `cad/step/wheel_early_design.STEP` |
@@ -37,7 +41,7 @@ This is an index for writing the final project report ("Design, development and 
 |---|---|
 | Wheel loads, motor torque, axle and bearings, hub screws, suspension, frame | `docs/analysis/design_calcs.py` → `docs/analysis/design_calcs_output.txt`; also chapter "Design calculations" in the requirements doc |
 | Motor and mobility check | `docs/analysis/motor_and_mobility_check.md` |
-| Static wheel loads from the model (statics) | `mujoco_sim/rover_model.py` → `hand_wheel_loads()` (front 7.1 N, mid 3.7 N, rear 4.3 N per wheel on the Moon) |
+| Static wheel loads from the REV01 model (statics) | `mujoco_sim/rover_model.py` → `hand_wheel_loads()` (front 8.2 N, mid 4.9 N, rear 5.5 N per wheel on the Moon, total 37.1 N) |
 
 ## 5. FEA
 | What | File |
@@ -49,21 +53,23 @@ This is an index for writing the final project report ("Design, development and 
 ## 6. Multibody simulation in a lunar environment (MuJoCo)
 | What | File |
 |---|---|
-| How the model is built from the CAD, how to run it | `mujoco_sim/README.md`, `cad_model/README.md` |
-| Model check (mass, wheel loads vs hand calculation, differential) | `docs/simulation/selfcheck_output.txt` |
-| Test campaign, as built: obstacles, slopes, crater traverse, drilling | `docs/simulation/as_built/report.md` (figures, snapshots, `*/summary.json`) |
-| Test campaign, improved design | `docs/simulation/improved/report.md` |
-| Design study: speed, mass, wheel size, soil traction | `docs/simulation/design_study/summary.csv`, section 5 of each report |
-| Raw time series (50 Hz, every wheel's speed, torque and load; pose; energy) | `docs/simulation/data/as_built_timeseries.tar.xz`, `improved_timeseries.tar.xz` |
-| Simulation renders (material colours) and the test track | `docs/images/mujoco_*.png` |
-| Simscape Multibody / Gazebo versions of the model | `cad_model/import_lunar_rover.m`, `cad_model/gazebo/` |
+| How the REV01 model is built from the CAD, how to run it | `mujoco_sim/README.md`, `cad_model/README.md`, `cad_model/CHANGES_REV00_to_REV01.md` |
+| Model check for REV01 (run it locally) | `cd mujoco_sim && python selfcheck.py` (checks mass, free base_link, mimics, wheel loads vs hand calculation, differential, terrain) |
+| Model check output, archived REV00 run | `docs/simulation/selfcheck_output.txt` |
+| Test campaigns, REV01 | run `cd mujoco_sim && python run_tests.py` → `mujoco_sim/results/` (report, figures, CSVs; not committed) |
+| Test campaigns, archived REV00 as built / improved | `docs/simulation/as_built/report.md`, `docs/simulation/improved/report.md` (figures, snapshots, `*/summary.json`) |
+| Archived REV00 design study: speed, mass, wheel size, soil traction | `docs/simulation/design_study/summary.csv` (scripts: legacy `mujoco_sim/design_study.py`) |
+| Archived REV00 raw time series (50 Hz; wheel speed, torque, load, pose, energy) | `docs/simulation/data/as_built_timeseries.tar.xz`, `improved_timeseries.tar.xz` |
+| Simulation renders (REV00-era material colours) and the test track | `docs/images/mujoco_*.png` |
+| REV01 Simscape Multibody / Gazebo versions of the model | `cad_model/simscape/import_lunar_rover_rev01.m`, `cad_model/gazebo/lunar_rover_rev01/`, `cad_model/gazebo/test_world.sdf` |
 
 ## 7. Design changes and conclusions
 | What | File |
 |---|---|
-| Change log: CAD export, Fusion changes, design study, improved design | `docs/DESIGN_CHANGES.md` |
+| Historical REV00 change log: CAD export, Fusion changes, design study, improved design | `docs/DESIGN_CHANGES.md` |
+| REV01 design changes from REV00 (CAD, URDF, meshes, joints, validation) | `cad_model/CHANGES_REV00_to_REV01.md`, `cad_model/README.md` |
 
 ## 8. Still to do (not in the repository)
 - FEA results for each part (team).
 - Fabrication, instrumentation and experimental results (progress report, sections 8.6 and 9).
-- Battery and electronics in the CAD (now lumped masses), and the redesigned 206 mm wheel spokes.
+- Confirm the printed REV01 wheel mass with slicer settings (CAD uses solid PETG density), and the remaining supplier items listed under "Assumptions to confirm" in `cad_model/README.md`.

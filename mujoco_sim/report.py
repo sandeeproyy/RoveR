@@ -198,7 +198,7 @@ def fig_drill(rows):
             ax.plot([r["angle_deg"] for r in rr], [r["safe_thrust_N"] for r in rr], "o-", color=COL[hd],
                     label=f"rover facing {hd}" if hd != "cross" else "across the slope")
     w = rows[0]["rover_lunar_weight_N"]
-    ax.axhline(C.DRILL_THRUST_MAX, color="k", ls="--", label=f"design thrust {C.DRILL_THRUST_MAX:.0f} N (Earth)")
+    ax.axhline(C.DRILL_THRUST_MAX, color="k", ls="--", label=f"REV01 feed limit {C.DRILL_THRUST_MAX:.0f} N")
     ax.axhline(w, color="grey", ls=":", label=f"rover weight on the Moon {w:.1f} N")
     ax.set_xlabel("slope (deg)")
     ax.set_ylabel("max auger thrust before a wheel lifts / rover slides (N)")
@@ -332,13 +332,22 @@ def build():
         if f0:
             le15 = [r for r in dr if r["angle_deg"] <= 15]
             worst15 = min(r["safe_thrust_N"] for r in le15) if le15 else f0["safe_thrust_N"]
+            if f0.get("first_wheel_lift_N") is None:
+                lift_txt = f"no wheel off up to {C.DRILL_THRUST_MAX:.1f} N"
+            else:
+                lift_txt = (f"first wheel off at {f0['first_wheel_lift_N']:.1f} N "
+                            f"({f0.get('lifting_wheel') or 'unknown'})")
             req.append((f"Drill with the {C.DRILL_THRUST_LIMIT:.0f} N feed-thrust limit on slopes up to 15°",
                         "PASS" if worst15 >= C.DRILL_THRUST_LIMIT - 1e-6 else "FAIL",
                         f"lowest safe thrust on 0-15° {worst15:.1f} N; level ground {f0['safe_thrust_N']:.1f} N "
-                        f"(first wheel off at {f0['first_wheel_lift_N'] or 0:.1f} N, {f0['lifting_wheel']}); "
-                        f"rover weighs {f0['rover_lunar_weight_N']:.1f} N on the Moon"))
-            findings.append(f"Drilling: on level ground the rover can push the auger with about {f0['safe_thrust_N']:.0f} N "
-                            f"before a wheel leaves the ground; the 74 N design thrust assumed Earth gravity.")
+                        f"({lift_txt}); rover weighs {f0['rover_lunar_weight_N']:.1f} N on the Moon"))
+            if f0.get("first_wheel_lift_N") is None:
+                findings.append(f"Drilling: on level ground no wheel leaves the ground up to the "
+                                f"{C.DRILL_THRUST_MAX:.0f} N REV01 feed-thrust limit.")
+            else:
+                findings.append(f"Drilling: on level ground the first wheel leaves the ground at "
+                                f"{f0['first_wheel_lift_N']:.1f} N; the REV01 feed-thrust limit is "
+                                f"{C.DRILL_THRUST_MAX:.0f} N.")
         if worst30 is not None:
             findings.append(f"Drilling on a 30° slope (worst heading): about {worst30:.0f} N.")
         tbl = [["heading", "slope (°)", "first wheel lift (N)", "which wheel", "slides 5 mm (N)", "tips (N)", "safe thrust (N)"]]
@@ -349,38 +358,30 @@ def build():
         imgs = figs + [r["image"] for r in dr if r.get("image")]
         secs.append(("4. Drilling stability",
                      ["Rover parked (wheels braked) on 0–30°. The auger thrust is ramped from 0 to "
-                      f"{C.DRILL_THRUST_MAX:.0f} N over 12 s with the 1 N·m auger reaction torque. The soil pushes the "
+                      f"{C.DRILL_THRUST_MAX:.0f} N over 12 s with the {C.DRILL_TORQUE_STALL:.2f} N·m auger reaction torque. The soil pushes the "
                       "auger, and so the rover, upwards along the chassis Z axis at the drill axis (x = 320 mm). "
                       "The safe thrust is the lowest of: first wheel unloaded, 5 mm of sliding, or tipping."],
                      tbl, imgs))
 
-    ds = C.ROOT / "results" / "design_study" / "summary.csv"
-    if ds.exists():
-        with open(ds) as f:
-            rows = list(csv.DictReader(f))
-        cols = [("variant", "variant"), ("change", "change"), ("mass_kg", "mass (kg)"),
-                ("step_60", "step 60"), ("step_80", "step 80"), ("step_100", "step 100"),
-                ("block_60", "block 60"), ("block_80", "block 80"), ("block_100", "block 100"),
-                ("slope30_up", "30° up"), ("slope30_down", "30° down")]
-        tbl = [[c[1] for c in cols]] + [[r.get(c[0], "") for c in cols] for r in rows]
-        secs.append(("5. Design study: what fixes the failed requirements",
-                     ["Each variant changes the as-built design and repeats the tests it failed (obstacles 60-100 mm, "
-                      "driving up and down 30°). Rows S1/S2 are not design changes: they show how much soil traction "
-                      "the 30° slope needs. Run with design_study.py."], tbl, []))
     return secs, req, findings
 
 
 ASSUMPTIONS = [
     f"Gravity {C.G_MOON} m/s². Rigid ground: MuJoCo does not model wheel sinkage or soil shear (terramechanics); "
     f"regolith is represented by a friction coefficient of {C.FRICTION_REGOLITH} (loose case {C.FRICTION_LOOSE}), rock/step {C.FRICTION_ROCK}.",
-    "Rover geometry, link masses and inertias from the Fusion export (cad_model/lunar_rover.urdf). The bevel "
-    "differential is an exact constraint (left rocker = −right rocker).",
-    "The model is the Fusion assembly ROVER_MASTER_REV00 as built: every visible solid is exported in the link "
-    "frame of the part it moves with (rigid groups), with Fusion's mass properties for the assigned materials "
-    "(wheels wheel-lunar-v2, drill sampler stowed). Battery (1.5 kg) and electronics/wiring (0.5 kg), not yet in "
-    "the CAD, are lumped masses on the chassis: total {:.2f} kg.".format(RM.total_mass_and_cog()[0]),
-    f"Drive motors: 60 rpm 37 mm gearmotors, stall {C.MOTOR_STALL_TORQUE} N·m, linear torque–speed curve, "
-    f"current model with {C.MOTOR_STALL_CURRENT} A stall (assumed). Contact shapes are convex pieces of the CAD meshes.",
+    "Rover geometry, link masses and inertias from the Fusion REV01 export (cad_model/lunar_rover_rev01.urdf, "
+    "REV01: 16 links, 15 joints, 197 visible STEP solids). The bevel differential is an exact constraint "
+    "(left rocker = −right rocker, gear = 0.5 × right rocker).",
+    "The model is the Fusion assembly ROVER_MASTER_REV01_FINAL: battery (0.735 kg) and electronics (1.53 kg) are "
+    "included in base_link in the CAD, so no lumped payloads are added; total {:.3f} kg. The drill sampler is "
+    "articulated (mast fold, 526 mm lead-screw feed, 300 rpm auger, transfer chute).".format(RM.total_mass_and_cog()[0]),
+    f"Drive motors: Rhino RMCS-5029 IG32 30 rpm gearmotors; the simulation caps wheel torque at the rated "
+    f"{C.MOTOR_STALL_TORQUE} N·m and wheel speed at 3.141593 rad/s (URDF effort/velocity), with a linear "
+    f"torque–speed curve and a current model using {C.MOTOR_STALL_CURRENT} A stall current (assumed). Drill feed "
+    f"limit {C.DRILL_THRUST_MAX:.0f} N, auger torque {C.DRILL_TORQUE_STALL} N·m.",
+    "Wheels are 206.3 mm PETG wheels over 24 grousers (contact radius 103.15 mm, 70 mm tread). The URDF collision is "
+    "a smooth cylinder; the MuJoCo campaign uses rim + grouser primitives, two chassis boxes for base_link, and one "
+    "convex hull per remaining link (collision/hulls.json).",
     "Not simulated: thermal environment, dust, soil cutting by the auger, communication delay, battery voltage sag.",
 ]
 
@@ -395,10 +396,9 @@ def _md_table(t):
 def write():
     secs, req, findings = build()
     today = dt.date.today().isoformat()
-    changes = C.DESIGN_CHANGES.get(C.DESIGN, [])
-    md = [f"# Lunar rover simulation report: {C.DESIGN.replace('_', ' ')} design\n\nGenerated {today} by `mujoco_sim/report.py` (MuJoCo, lunar gravity).\n",
-          ("## Design changes from the CAD\n\n" + "\n".join(f"- {c}" for c in changes) + "\n") if changes
-          else "Design: exactly as modelled in Fusion `ROVER_MASTER_REV00`.\n",
+    md = [f"# Lunar rover simulation report: REV01 design\n\nGenerated {today} by `mujoco_sim/report.py` (MuJoCo, lunar gravity).\n",
+          "Model: Fusion `ROVER_MASTER_REV01_FINAL`, exported to `cad_model/lunar_rover_rev01.urdf` "
+          "(16 links, 15 joints, 22.883 kg).\n",
           "## Requirements check\n", _md_table([["requirement", "result", "details"]] + [list(r) for r in req]) if req else "_no runs yet_",
           "\n## Key findings\n", "\n".join(f"- {f}" for f in findings), ""]
     for title, paras, tbl, imgs in secs:
@@ -435,9 +435,8 @@ table{border-collapse:collapse;margin:1em 0;font-size:13px}th,td{border:1px soli
 th{background:#f2f2f2}.pass{background:#e3f5e1}.fail{background:#fbe3e1}figure{margin:1em 0}img{max-width:100%}
 figcaption{font-size:12px;color:#666}h1{border-bottom:2px solid #333}"""
     H = [f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>Lunar rover simulation report</title><style>{css}</style></head><body>",
-         f"<h1>Lunar rover simulation report: {html.escape(C.DESIGN.replace('_', ' '))} design</h1><p>Generated {today} with MuJoCo, lunar gravity {C.G_MOON} m/s².</p>",
-         ("<h2>Design changes from the CAD</h2><ul>" + "".join(f"<li>{html.escape(c)}</li>" for c in C.DESIGN_CHANGES.get(C.DESIGN, [])) + "</ul>")
-         if C.DESIGN_CHANGES.get(C.DESIGN) else "<p>Design: exactly as modelled in Fusion ROVER_MASTER_REV00.</p>",
+         f"<h1>Lunar rover simulation report: REV01 design</h1><p>Generated {today} with MuJoCo, lunar gravity {C.G_MOON} m/s². "
+         "Model: Fusion ROVER_MASTER_REV01_FINAL (16 links, 15 joints, 22.883 kg).</p>",
          "<h2>Requirements check</h2>", tbl_html([["requirement", "result", "details"]] + [list(r) for r in req]) if req else "<p>No runs yet.</p>",
          "<h2>Key findings</h2><ul>" + "".join(f"<li>{html.escape(f)}</li>" for f in findings) + "</ul>"]
     for title, paras, tbl, imgs in secs:

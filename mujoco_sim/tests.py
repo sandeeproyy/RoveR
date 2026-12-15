@@ -5,7 +5,7 @@ and a report.
     obstacle  steps (full width) and blocks (left wheels only), 40-160 mm
     slope     0-35 deg, driving up, down and across
     traverse  crater + rock fields (mare and highland), A* path, several seeds
-    drill     parked on 0-30 deg slopes, auger thrust ramped 0 -> 74 N
+    drill     parked on 0-30 deg slopes, auger thrust ramped 0 -> 10 N (REV01 feed limit)
 """
 import json
 import math

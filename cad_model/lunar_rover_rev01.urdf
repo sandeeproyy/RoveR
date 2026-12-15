@@ -1,0 +1,386 @@
+<?xml version="1.0"?>
+<!-- Generated from Fusion ROVER_MASTER_REV01_FINAL.step (197 visible solids, 94 top-level components).
+     Units: m, kg, rad, s. Frames: X forward, Y left, Z up; ground plane at Z=0 (CAD shifted +0.05162 m in Z).
+     Zero pose = CAD pose: rockers level, bogies at flat-ground rest, drill mast deployed upright,
+     drill carriage at top stroke, transfer chute deployed. Right = negative Y (ROS convention).
+     REV01: 206.3 mm PETG wheels, Rhino IG32 30 rpm drive motors, articulated drill mast/feed/auger/chute.
+     NOTE: visual/collision origins are identity because each STL is already in its link frame (mm). -->
+<robot name="lunar_rover_rev01">
+  <link name="base_link">
+    <inertial>
+      <origin xyz="-0.003042 -0.000248 0.301008" rpy="0 0 0"/>
+      <mass value="8.433288"/>
+      <inertia ixx="9.17542217e-02" ixy="3.49310983e-05" ixz="-1.64670956e-02" iyy="2.13153270e-01" iyz="-5.70164214e-05" izz="2.64988634e-01"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/base_link.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/base_link.stl" scale="0.001 0.001 0.001"/></geometry>
+    </collision>
+  </link>
+  <link name="rocker_right">
+    <inertial>
+      <origin xyz="0.139420 -0.012413 -0.065498" rpy="0 0 0"/>
+      <mass value="1.705601"/>
+      <inertia ixx="1.45645439e-02" ixy="2.54979190e-03" ixz="1.20832231e-02" iyy="5.33082682e-02" iyz="-7.20262050e-04" izz="4.56131143e-02"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/rocker_right.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/rocker_right.stl" scale="0.001 0.001 0.001"/></geometry>
+    </collision>
+  </link>
+  <link name="rocker_left">
+    <inertial>
+      <origin xyz="0.138719 0.020293 -0.065728" rpy="0 0 0"/>
+      <mass value="1.701889"/>
+      <inertia ixx="1.49888363e-02" ixy="-2.87164092e-03" ixz="1.21426222e-02" iyy="5.32322142e-02" iyz="8.91151766e-04" izz="4.59848235e-02"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/rocker_left.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/rocker_left.stl" scale="0.001 0.001 0.001"/></geometry>
+    </collision>
+  </link>
+  <link name="bogie_right">
+    <inertial>
+      <origin xyz="-0.024441 -0.012806 -0.049737" rpy="0 0 0"/>
+      <mass value="1.549141"/>
+      <inertia ixx="8.70511035e-03" ixy="-5.05460665e-04" ixz="4.92959598e-03" iyy="3.32169712e-02" iyz="9.00684732e-04" izz="2.77204379e-02"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/bogie_right.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/bogie_right.stl" scale="0.001 0.001 0.001"/></geometry>
+    </collision>
+  </link>
+  <link name="bogie_left">
+    <inertial>
+      <origin xyz="-0.024287 -0.041315 -0.049991" rpy="0 0 0"/>
+      <mass value="1.546419"/>
+      <inertia ixx="8.64802499e-03" ixy="5.02621549e-04" ixz="4.89537084e-03" iyy="3.31394721e-02" iyz="-8.95990453e-04" izz="2.76992373e-02"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/bogie_left.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/bogie_left.stl" scale="0.001 0.001 0.001"/></geometry>
+    </collision>
+  </link>
+  <link name="diff_gear">
+    <inertial>
+      <origin xyz="0.000000 0.000000 -0.000001" rpy="0 0 0"/>
+      <mass value="0.540886"/>
+      <inertia ixx="2.97255536e-04" ixy="5.71453651e-10" ixz="8.66394183e-07" iyy="2.97418232e-04" iyz="1.20062366e-07" izz="5.34668353e-04"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/diff_gear.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/diff_gear.stl" scale="0.001 0.001 0.001"/></geometry>
+    </collision>
+  </link>
+  <link name="wheel_front_right">
+    <inertial>
+      <origin xyz="-0.000012 0.000742 -0.000000" rpy="0 0 0"/>
+      <mass value="0.645130"/>
+      <inertia ixx="2.39727359e-03" ixy="1.66147506e-07" ixz="-4.97993272e-12" iyy="4.20181743e-03" iyz="-1.00801400e-09" izz="2.39697352e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/wheel_front_right.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0.000000 -0.006250 0.000000" rpy="1.570796 0 0"/>
+      <geometry><cylinder radius="0.10315" length="0.070"/></geometry>
+    </collision>
+  </link>
+  <link name="wheel_mid_right">
+    <inertial>
+      <origin xyz="-0.000012 0.000742 0.000000" rpy="0 0 0"/>
+      <mass value="0.645130"/>
+      <inertia ixx="2.39727359e-03" ixy="1.67193238e-07" ixz="2.77965819e-11" iyy="4.20181743e-03" iyz="-1.97309064e-09" izz="2.39697352e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/wheel_mid_right.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0.000000 -0.006250 0.000000" rpy="1.570796 0 0"/>
+      <geometry><cylinder radius="0.10315" length="0.070"/></geometry>
+    </collision>
+  </link>
+  <link name="wheel_rear_right">
+    <inertial>
+      <origin xyz="-0.000012 0.000742 -0.000000" rpy="0 0 0"/>
+      <mass value="0.645130"/>
+      <inertia ixx="2.39727359e-03" ixy="1.65808367e-07" ixz="2.98060228e-11" iyy="4.20181743e-03" iyz="3.04197189e-09" izz="2.39697352e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/wheel_rear_right.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0.000000 -0.006250 0.000000" rpy="1.570796 0 0"/>
+      <geometry><cylinder radius="0.10315" length="0.070"/></geometry>
+    </collision>
+  </link>
+  <link name="wheel_front_left">
+    <inertial>
+      <origin xyz="-0.000011 -0.000742 -0.000000" rpy="0 0 0"/>
+      <mass value="0.645130"/>
+      <inertia ixx="2.39727323e-03" ixy="-1.50573835e-07" ixz="-3.44845201e-10" iyy="4.20181754e-03" iyz="6.98757881e-10" izz="2.39697328e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/wheel_front_left.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0.000000 0.006250 0.000000" rpy="1.570796 0 0"/>
+      <geometry><cylinder radius="0.10315" length="0.070"/></geometry>
+    </collision>
+  </link>
+  <link name="wheel_mid_left">
+    <inertial>
+      <origin xyz="-0.000012 -0.000742 0.000000" rpy="0 0 0"/>
+      <mass value="0.645130"/>
+      <inertia ixx="2.39727254e-03" ixy="-1.65658145e-07" ixz="1.00152846e-09" iyy="4.20181753e-03" iyz="-1.57920361e-09" izz="2.39697395e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/wheel_mid_left.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0.000000 0.006250 0.000000" rpy="1.570796 0 0"/>
+      <geometry><cylinder radius="0.10315" length="0.070"/></geometry>
+    </collision>
+  </link>
+  <link name="wheel_rear_left">
+    <inertial>
+      <origin xyz="-0.000012 -0.000742 -0.000000" rpy="0 0 0"/>
+      <mass value="0.645130"/>
+      <inertia ixx="2.39727254e-03" ixy="-1.64273275e-07" ixz="1.00351087e-09" iyy="4.20181753e-03" iyz="-6.59426111e-09" izz="2.39697396e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/wheel_rear_left.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0.000000 0.006250 0.000000" rpy="1.570796 0 0"/>
+      <geometry><cylinder radius="0.10315" length="0.070"/></geometry>
+    </collision>
+  </link>
+  <link name="drill_mast">
+    <inertial>
+      <origin xyz="0.017410 -0.085560 0.127507" rpy="0 0 0"/>
+      <mass value="2.279215"/>
+      <inertia ixx="1.11949111e-01" ixy="6.46827683e-04" ixz="-2.25730110e-03" iyy="1.03626014e-01" iyz="3.07335772e-03" izz="9.64443586e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/drill_mast.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/drill_mast.stl" scale="0.001 0.001 0.001"/></geometry>
+    </collision>
+  </link>
+  <link name="drill_carriage">
+    <inertial>
+      <origin xyz="0.003670 0.041207 0.036903" rpy="0 0 0"/>
+      <mass value="0.983956"/>
+      <inertia ixx="3.16642302e-03" ixy="4.04761971e-05" ixz="-1.52745084e-04" iyy="1.79762155e-03" iyz="-1.33584944e-04" izz="2.12934990e-03"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/drill_carriage.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/drill_carriage.stl" scale="0.001 0.001 0.001"/></geometry>
+    </collision>
+  </link>
+  <link name="auger">
+    <inertial>
+      <origin xyz="-0.000046 0.000044 0.003482" rpy="0 0 0"/>
+      <mass value="0.259033"/>
+      <inertia ixx="2.12106484e-03" ixy="-4.25821413e-08" ixz="-1.27597144e-07" iyy="2.12105973e-03" iyz="1.40005452e-06" izz="8.05790164e-06"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/auger.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/auger.stl" scale="0.001 0.001 0.001"/></geometry>
+    </collision>
+  </link>
+  <link name="transfer_chute">
+    <inertial>
+      <origin xyz="0.031500 -0.015360 0.020951" rpy="0 0 0"/>
+      <mass value="0.012881"/>
+      <inertia ixx="8.16182682e-06" ixy="3.61270086e-07" ixz="-6.18644167e-06" iyy="1.34978856e-05" iyz="2.40286798e-07" izz="1.00911432e-05"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/transfer_chute.stl" scale="0.001 0.001 0.001"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="meshes/transfer_chute.stl" scale="0.001 0.001 0.001"/></geometry>
+    </collision>
+  </link>
+  <joint name="rocker_right_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="rocker_right"/>
+    <origin xyz="0.010698 -0.134247 0.293701" rpy="0 0 0"/>
+    <axis xyz="0.000000 1.000000 0.000000"/>
+    <limit lower="-0.139626" upper="0.139626" effort="50" velocity="2.0"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+  <joint name="rocker_left_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="rocker_left"/>
+    <origin xyz="0.010894 0.124859 0.293815" rpy="0 0 0"/>
+    <axis xyz="0.000000 1.000000 0.000000"/>
+    <limit lower="-0.139626" upper="0.139626" effort="50" velocity="2.0"/>
+    <dynamics damping="0.05" friction="0.0"/>
+    <mimic joint="rocker_right_joint" multiplier="-1.0" offset="0"/>
+  </joint>
+  <joint name="diff_gear_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="diff_gear"/>
+    <origin xyz="0.013821 -0.003427 0.262641" rpy="0 0 0"/>
+    <axis xyz="-0.003640 0.000000 -0.999993"/>
+    <limit lower="-0.069813" upper="0.069813" effort="50" velocity="1.0"/>
+    <dynamics damping="0.05" friction="0.0"/>
+    <mimic joint="rocker_right_joint" multiplier="0.5" offset="0"/>
+  </joint>
+  <joint name="bogie_right_joint" type="revolute">
+    <parent link="rocker_right"/>
+    <child link="bogie_right"/>
+    <origin xyz="-0.166049 -0.009752 -0.090478" rpy="0 0 0"/>
+    <axis xyz="0.000000 1.000000 0.000000"/>
+    <limit lower="-0.420624" upper="0.539307" effort="50" velocity="2.0"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+  <joint name="bogie_left_joint" type="revolute">
+    <parent link="rocker_left"/>
+    <child link="bogie_left"/>
+    <origin xyz="-0.166246 0.073240 -0.090592" rpy="0 0 0"/>
+    <axis xyz="0.000000 1.000000 0.000000"/>
+    <limit lower="-0.420624" upper="0.539307" effort="50" velocity="2.0"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+  <joint name="wheel_front_right_joint" type="continuous">
+    <parent link="rocker_right"/>
+    <child link="wheel_front_right"/>
+    <origin xyz="0.288429 -0.096003 -0.190554" rpy="0 0 0"/>
+    <axis xyz="0.000000 1.000000 0.000000"/>
+    <limit effort="6.865" velocity="3.141593"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+  <joint name="wheel_mid_right_joint" type="continuous">
+    <parent link="bogie_right"/>
+    <child link="wheel_mid_right"/>
+    <origin xyz="0.151350 -0.086251 -0.100008" rpy="0 0 0"/>
+    <axis xyz="0.000000 1.000000 0.000000"/>
+    <limit effort="6.865" velocity="3.141593"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+  <joint name="wheel_rear_right_joint" type="continuous">
+    <parent link="bogie_right"/>
+    <child link="wheel_rear_right"/>
+    <origin xyz="-0.143962 -0.086251 -0.100160" rpy="0 0 0"/>
+    <axis xyz="0.000000 1.000000 0.000000"/>
+    <limit effort="6.865" velocity="3.141593"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+  <joint name="wheel_front_left_joint" type="continuous">
+    <parent link="rocker_left"/>
+    <child link="wheel_front_left"/>
+    <origin xyz="0.288233 0.105391 -0.190668" rpy="0 0 0"/>
+    <axis xyz="0.000000 1.000000 0.000000"/>
+    <limit effort="6.865" velocity="3.141593"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+  <joint name="wheel_mid_left_joint" type="continuous">
+    <parent link="bogie_left"/>
+    <child link="wheel_mid_left"/>
+    <origin xyz="0.151351 0.032151 -0.100008" rpy="0 0 0"/>
+    <axis xyz="0.000000 1.000000 0.000000"/>
+    <limit effort="6.865" velocity="3.141593"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+  <joint name="wheel_rear_left_joint" type="continuous">
+    <parent link="bogie_left"/>
+    <child link="wheel_rear_left"/>
+    <origin xyz="-0.143961 0.032151 -0.100160" rpy="0 0 0"/>
+    <axis xyz="0.000000 1.000000 0.000000"/>
+    <limit effort="6.865" velocity="3.141593"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+  <joint name="mast_fold_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="drill_mast"/>
+    <origin xyz="0.266700 0.075000 0.371620" rpy="0 0 0"/>
+    <axis xyz="0.000000 1.000000 0.000000"/>
+    <limit lower="-1.570796" upper="0.0" effort="7.0" velocity="0.5"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+  <joint name="drill_feed_joint" type="prismatic">
+    <parent link="drill_mast"/>
+    <child link="drill_carriage"/>
+    <origin xyz="0.042300 -0.120000 0.331000" rpy="0 0 0"/>
+    <axis xyz="0.000000 0.000000 1.000000"/>
+    <limit lower="-0.526" upper="0.0" effort="10.0" velocity="0.01"/>
+    <dynamics damping="1.0" friction="0.0"/>
+  </joint>
+  <joint name="auger_spin_joint" type="continuous">
+    <parent link="drill_carriage"/>
+    <child link="auger"/>
+    <origin xyz="0.011000 0.045000 -0.122250" rpy="0 0 0"/>
+    <axis xyz="0.000000 0.000000 1.000000"/>
+    <limit effort="0.981" velocity="31.415927"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+  <joint name="chute_tilt_joint" type="revolute">
+    <parent link="drill_mast"/>
+    <child link="transfer_chute"/>
+    <origin xyz="0.009300 -0.058750 -0.030000" rpy="0 0 0"/>
+    <axis xyz="0.000000 1.000000 0.000000"/>
+    <limit lower="-0.872665" upper="0.0" effort="0.2" velocity="6.0"/>
+    <dynamics damping="0.05" friction="0.0"/>
+  </joint>
+  <gazebo reference="wheel_front_right"><mu1>0.8</mu1><mu2>0.8</mu2><kp>1e6</kp><kd>100</kd></gazebo>
+  <gazebo reference="wheel_mid_right"><mu1>0.8</mu1><mu2>0.8</mu2><kp>1e6</kp><kd>100</kd></gazebo>
+  <gazebo reference="wheel_rear_right"><mu1>0.8</mu1><mu2>0.8</mu2><kp>1e6</kp><kd>100</kd></gazebo>
+  <gazebo reference="wheel_front_left"><mu1>0.8</mu1><mu2>0.8</mu2><kp>1e6</kp><kd>100</kd></gazebo>
+  <gazebo reference="wheel_mid_left"><mu1>0.8</mu1><mu2>0.8</mu2><kp>1e6</kp><kd>100</kd></gazebo>
+  <gazebo reference="wheel_rear_left"><mu1>0.8</mu1><mu2>0.8</mu2><kp>1e6</kp><kd>100</kd></gazebo>
+  <gazebo>
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>wheel_front_left_joint</left_joint><left_joint>wheel_mid_left_joint</left_joint><left_joint>wheel_rear_left_joint</left_joint>
+      <right_joint>wheel_front_right_joint</right_joint><right_joint>wheel_mid_right_joint</right_joint><right_joint>wheel_rear_right_joint</right_joint>
+      <wheel_separation>0.473</wheel_separation><wheel_radius>0.10315</wheel_radius><topic>cmd_vel</topic><odom_topic>odom</odom_topic>
+      <max_linear_velocity>0.324</max_linear_velocity>
+    </plugin>
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher"/>
+  </gazebo>
+</robot>

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""Design study: which changes make the rover meet the requirements it fails
-as built (100 mm obstacles, 30 deg slopes)?
+"""LEGACY REV00 design study (kept for the archived results in docs/simulation/design_study).
+
+REV01 already incorporates the study outcome: 206 mm wheels, a 10 N drill
+feed-thrust limit and a 0.32 m/s software speed cap. This script's variants
+belong to the REV00 as-built model and are not part of the REV01 setup.
 
 Each variant changes one or more parameters of the as-built model and reruns
 the failing tests: full-width step and one-side block (60, 80, 100 mm), and

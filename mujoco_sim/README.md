@@ -1,13 +1,13 @@
-# Lunar test campaign (MuJoCo)
+# Lunar test campaign (MuJoCo) — REV01
 
-Tests the real rover, built from the Fusion CAD export in [`../cad_model`](../cad_model), in a simulated lunar environment, and writes a report with plots and pass/fail checks against the mission requirements.
+Tests the REV01 rover, built from the Fusion CAD export in [`../cad_model`](../cad_model) (`ROVER_MASTER_REV01_FINAL`, 16 links, 15 joints, 22.883 kg), in a simulated lunar environment, and writes a report with plots and pass/fail checks against the mission requirements.
 
 | Campaign | What happens | What you get |
 |---|---|---|
-| **Obstacle** | Drives into a full-width step and a block under the left wheels only (tests the differential), 20–120 mm (plus loose-regolith and high-grip-rock sensitivity runs) | cleared / stuck, peak motor torque (% of stall), body pitch, rocker and bogie angles, wheel loads |
-| **Slope** | Parks on 0–35° regolith (brake hold), then drives up, down and across | speed, slip, motor torque vs rated and stall, lowest wheel load (tip margin), parked creep |
-| **Traverse** | 24 × 24 m crater and rock fields ("mare" and "highland", 3 seeds each), A* path, pure-pursuit driving | reached goal / stuck / tipped, path maps, pitch and roll, slip, energy per metre |
-| **Drill** | Parked on 0–30°, auger thrust ramped 0 → 74 N with 1 N·m reaction torque | thrust at which a wheel lifts, the rover slides or tips; checked against the feed-thrust limit |
+| **Obstacle** | Drives into a full-width step and a block under the left wheels only (tests the differential), 20–120 mm (plus loose-regolith and high-grip-rock sensitivity runs) | cleared / stuck, peak motor torque (% of cap), body pitch, rocker and bogie angles, wheel loads |
+| **Slope** | Parks on 0–35° regolith (brake hold), then drives up, down and across | speed, slip, motor torque vs rated cap, lowest wheel load (tip margin), parked creep |
+| **Traverse** | 24 × 24 m crater and rock field ("mare" and "highland", 3 seeds each), A* path, pure-pursuit driving | reached goal / stuck / tipped, path maps, pitch and roll, slip, energy per metre |
+| **Drill** | Parked on 0–30°, auger thrust ramped 0 → 10 N (REV01 feed-thrust limit) with 0.981 N·m reaction torque | thrust at which a wheel lifts, the rover slides or tips; checked against the 10 N feed limit |
 
 The lunar environment: gravity 1.62 m/s², black sky, low sun with hard shadows, regolith friction μ = 0.6 (loose case 0.45), rocks μ = 0.8, procedural craters (power-law sizes, raised rims) and rocks (exponential sizes). All numbers are in [`config.py`](config.py).
 
@@ -29,9 +29,8 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python3 selfcheck.py             # must end with "ALL CHECKS PASSED"
 ```
-(Until pull request #1 is merged, add `-b cad-model-and-mujoco-sim` to `git clone`.)
 
-`selfcheck.py` confirms the model builds and weighs what the CAD says (16.61 kg + 2.0 kg battery and electronics = 18.61 kg), that the rover settles on all six wheels with the hand-calculated wheel loads, that the differential works, and that the crater terrain loads correctly. If anything fails, send its output.
+`selfcheck.py` confirms the model builds and weighs what the CAD says (22.883 kg, with battery and electronics already in `base_link`), that `base_link` is a free-floating body with all 16 link masses preserved from the URDF, that mimic constraints and visual/collider separation are in place with no rover self-collisions, that the rover settles on all six wheels with the hand-calculated wheel loads, that the differential works, and that the crater terrain loads correctly. If anything fails, send its output.
 
 ## Launcher window (no typing)
 
@@ -39,7 +38,8 @@ python3 selfcheck.py             # must end with "ALL CHECKS PASSED"
 python launcher.py        # Windows
 python3 launcher.py       # Linux (once: sudo apt install python3-tk)
 ```
-Pick the design (as built / improved) and the scene, then press **Drive**, **Test controller**, **Self-check**, **Run test campaign**, **Design study** or **Open report**. The scripts' output appears in the window; **Stop** ends a run.
+
+The model is REV01. Pick a scene, then press **Drive**, **Test controller**, **Self-check**, **Run test campaign** or **Open report**. The scripts' output appears in the window; **Stop** ends a run.
 
 ## Run the tests
 
@@ -53,7 +53,7 @@ python3 run_tests.py --report-only
 Results go to `results/`:
 - `report.html`: one self-contained file with all plots and tables (open in a browser, or print it to PDF for the report);
 - `report.md` and `figures/*.png`;
-- `<campaign>/*.csv`: full time series at 50 Hz (body pose, speed, slip, every wheel's speed, torque and normal load, rocker and bogie angles, power, energy);
+- `<campaign>/*.csv`: full time series at 50 Hz (body pose, speed, slip, every wheel's speed, torque and normal load, rocker and bogie angles, power, energy, drill depth/feed/thrust);
 - `<campaign>/summary.json`: one row of results per run.
 
 Rendered snapshots need OpenGL. On a desktop session this works as is; over SSH or without a display use `MUJOCO_GL=egl python3 run_tests.py` (NVIDIA driver), or add `--no-images`.
@@ -68,7 +68,6 @@ python drive.py --test-gamepad     # prints throttle / steer / buttons live, buz
 
 ```bash
 python drive.py                                  # test track: 50 mm block, 80 mm step, 100 mm block, 20/25 deg ramps, rocks
-python drive.py --design improved                # same with the 206 mm wheels
 python drive.py --scene terrain --kind highland --seed 2
 python drive.py --scene terrain --auto           # watch it follow the A* path (Start toggles it)
 python drive.py --scene step --height 0.10
@@ -92,26 +91,26 @@ python drive.py --scene slope --angle 30 --heading cross
 
 Keyboard drill keys: J lower, U raise (press again to stop), K auger, C chute, M mast.
 
-The drill works as designed, including the interlocks: the auger goes down only with the chute swung away and the mast deployed; the chute and the mast move only with the auger at the top; the rover stays parked while the auger is in the ground. A simple regolith model resists the auger (more with depth, six times more if the auger isn't turning), and its reaction goes back through the lead screw, so pushing too hard lifts the front wheels, as in the drilling-stability test. The panel shows depth, thrust (and its limit), auger speed and torque.
+The drill works as designed, including the interlocks: the auger goes down only with the chute swung away and the mast deployed; the chute and the mast move only with the auger at the top; the rover stays parked while the auger is in the ground. A simple regolith model resists the auger (more with depth, six times more if the auger isn't turning), and its reaction goes back through the lead screw, so pushing too hard lifts the front wheels, as in the drilling-stability test. The panel shows depth, thrust (and its 10 N limit), auger speed and torque.
 
-Keyboard: arrow keys drive, Space stops, B parks, R resets. Live telemetry (mode, speed, pitch, roll, rocker and bogie angles, slip, power, highest wheel torque as % of stall, lowest wheel load) is shown in the viewer and printed in the terminal; the controller rumbles when pitch or roll passes 25° or a wheel leaves the ground.
+Keyboard: arrow keys drive, Space stops, B parks, R resets. Live telemetry (mode, speed, pitch, roll, rocker and bogie angles, slip, power, highest wheel torque as % of cap, lowest wheel load) is shown in the viewer and printed in the terminal; the controller rumbles when pitch or roll passes 25° or a wheel leaves the ground.
 
 Linux: if the controller is not found, check that `ls /dev/input/js*` shows it (Xbox One/Series over Bluetooth needs the `xpadneo` driver). Windows: wired or Xbox Wireless Adapter/Bluetooth all work through XInput.
 
-## Two designs
+## Current model: REV01
 
-`--design as_built` (default) is the Fusion master exactly. `--design improved` applies the design-study changes listed in `config.DESIGN_CHANGES` (206 mm wheels, 10 N drill thrust limit, 0.32 m/s speed cap). The same option works for `run_tests.py`, which then writes to `results_improved/`. `design_study.py` reruns the failing tests for each candidate change (speed, ballast, wheel size, soil traction).
+`config.DESIGN = "rev01"`. REV01 is the single current design; the earlier REV00 as-built/improved switch, design study and archived campaign results remain in `docs/simulation/` for history. `design_study.py` is kept as a legacy REV00 script only.
 
 ## How the model is built
 
-- [`rover_model.py`](rover_model.py) reads `cad_model/lunar_rover.urdf` at run time, so a new Fusion export is picked up automatically.
-- **Differential:** exact equality constraints, left rocker = −right rocker and gear = ½ × right rocker.
+- [`rover_model.py`](rover_model.py) reads `cad_model/lunar_rover_rev01.urdf` at run time, so a new Fusion export is picked up automatically. `base_link` is a real free-floating body (`<freejoint>`), all 16 link bodies carry the URDF masses/inertias, and visuals are non-colliding mesh geoms.
+- **Differential:** exact equality constraints from the URDF `<mimic>` tags: left rocker = −right rocker and gear = ½ × right rocker.
 - **Rocker limits** ±8° (dome-nut clearance); bogie limits −24° / +31°.
-- **Geometry and masses:** every visible solid of the Fusion master `ROVER_MASTER_REV00`, grouped by the part it moves with; masses and inertias from Fusion with the CAD materials. The drill sampler (3.41 kg) is split into its moving parts by `cad_model/split_drill.py`: mast (2.27 kg, folds about the fold gearmotors), carriage (0.90 kg, slides on the Tr8×2 lead screw, 525 mm travel), auger (0.23 kg, spins) and sample chute (servo, 0 to −50°); the joint axes and limits match the CAD joints `mast-fold`, `drill-feed-slider`, `auger-spin` and `chute-tilt`.
-- **Wheels:** wheel-lunar-v2 from the CAD: 103 mm over the grousers, 70 mm tread, 24 grousers 7 mm tall.
-- **Collisions:** convex pieces cut from the CAD meshes (`make_collision.py` → `collision/hulls.json`): one per bar, bracket, motor and plate, one per grouser, and the wheel rim in 48 sectors. Re-run `make_collision.py` after a CAD re-export.
-- **Motors:** 60 rpm 37 mm gearmotors. Speed loop with the DC torque–speed limit (stall 3.9 N·m, no-load 60 rpm); current and power from a linear current–torque model. Parking holds each wheel with a position servo (non-back-drivable gearbox).
-- **Added masses (not in the CAD yet):** battery 1.5 kg (x −150 mm) and electronics/wiring 0.5 kg. Total 18.61 kg, centre of gravity (54.1, −1.6, 254.8) mm.
+- **Geometry and masses:** every visible solid of Fusion `ROVER_MASTER_REV01_FINAL` (197 solids, 94 top-level components; hidden stray solids excluded), with masses and inertias computed from the STEP solids × material densities. The articulated drill sampler is four links: mast (2.279 kg, folds about the fold gearmotors; ±0/+Y, −90°…0), carriage (0.984 kg, slides on the lead screw −0.526…0 m), auger (0.259 kg, spins about +Z, 300 rpm) and transfer chute (0.0129 kg, 0…−50°); joints `mast_fold_joint`, `drill_feed_joint`, `auger_spin_joint` and `chute_tilt_joint` match the CAD.
+- **Wheels:** 206.3 mm PETG wheels over 24 grousers (103.15 mm contact radius), 70 mm tread, 0.64513 kg each, track 0.473 m. The URDF collision is a smooth cylinder; the MuJoCo campaign uses a rim cylinder + 24 grouser boxes (14 mm tall) as primitives so the rover can key onto step edges.
+- **Collisions:** `make_collision.py` writes `collision/hulls.json` from the REV01 STLs: one convex hull each for rockers, bogies, `diff_gear`, `drill_mast`, `drill_carriage` and `transfer_chute`; `base_link` uses two boxes (chassis hull and front hinge/fold-gearmotor cluster); `auger` has no ground collider (it meets the soil model). Re-run `make_collision.py` after a CAD re-export (`pip install scipy`). Rover colliders use `contype=1, conaffinity=2` and world geoms `contype=2, conaffinity=1`, so rover–rover self-collision is disabled while ground/obstacle contact is kept.
+- **Motors:** Rhino RMCS-5029 IG32 30 rpm gearmotors. The speed loop uses the DC torque–speed limit capped at the URDF rated effort 6.865 N·m and rated speed 3.141593 rad/s (30 rpm; 0.324 m/s at 103.15 mm); current and power come from a linear current–torque model. Parking holds each wheel with a position servo (non-back-drivable gearbox). The drill uses the URDF limits: fold 7 N·m at 0.5 rad/s, feed 10 N at 10 mm/s, auger 0.981 N·m at 300 rpm, chute 0.2 N·m at 6 rad/s.
+- **No added payloads:** the REV01 CAD includes the battery (0.735 kg) and electronics (1.53 kg) in `base_link`. Total 22.883 kg, centre of gravity (42.5, −1.5, 277.6) mm in the ground frame.
 
 ## Limits to state in the report
 

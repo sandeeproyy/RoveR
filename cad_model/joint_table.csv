@@ -1,0 +1,16 @@
+joint,type,parent,child,origin_x_m,origin_y_m,origin_z_m,axis_x,axis_y,axis_z,lower,upper,effort,velocity,mimic_joint,mimic_multiplier,mimic_offset,fusion_name,note
+rocker_right_joint,revolute,base_link,rocker_right,0.010698,-0.134247,0.293701,0.000000,1.000000,0.000000,-0.139626,0.139626,50,2.0,,,,,
+rocker_left_joint,revolute,base_link,rocker_left,0.010894,0.124859,0.293815,0.000000,1.000000,0.000000,-0.139626,0.139626,50,2.0,rocker_right_joint,-1.0,0,,
+diff_gear_joint,revolute,base_link,diff_gear,0.013821,-0.003427,0.262641,-0.003640,0.000000,-0.999993,-0.069813,0.069813,50,1.0,rocker_right_joint,0.5,0,,
+bogie_right_joint,revolute,rocker_right,bogie_right,-0.166049,-0.009752,-0.090478,0.000000,1.000000,0.000000,-0.420624,0.539307,50,2.0,,,,,
+bogie_left_joint,revolute,rocker_left,bogie_left,-0.166246,0.073240,-0.090592,0.000000,1.000000,0.000000,-0.420624,0.539307,50,2.0,,,,,
+wheel_front_right_joint,continuous,rocker_right,wheel_front_right,0.288429,-0.096003,-0.190554,0.000000,1.000000,0.000000,,,6.865,3.141593,,,,,
+wheel_mid_right_joint,continuous,bogie_right,wheel_mid_right,0.151350,-0.086251,-0.100008,0.000000,1.000000,0.000000,,,6.865,3.141593,,,,,
+wheel_rear_right_joint,continuous,bogie_right,wheel_rear_right,-0.143962,-0.086251,-0.100160,0.000000,1.000000,0.000000,,,6.865,3.141593,,,,,
+wheel_front_left_joint,continuous,rocker_left,wheel_front_left,0.288233,0.105391,-0.190668,0.000000,1.000000,0.000000,,,6.865,3.141593,,,,,
+wheel_mid_left_joint,continuous,bogie_left,wheel_mid_left,0.151351,0.032151,-0.100008,0.000000,1.000000,0.000000,,,6.865,3.141593,,,,,
+wheel_rear_left_joint,continuous,bogie_left,wheel_rear_left,-0.143961,0.032151,-0.100160,0.000000,1.000000,0.000000,,,6.865,3.141593,,,,,
+mast_fold_joint,revolute,base_link,drill_mast,0.266700,0.075000,0.371620,0.000000,1.000000,0.000000,-1.570796,0.0,7.0,0.5,,,,mast-fold,0 = deployed; -90 deg folds mast back onto mast-rest
+drill_feed_joint,prismatic,drill_mast,drill_carriage,0.042300,-0.120000,0.331000,0.000000,0.000000,1.000000,-0.526,0.0,10.0,0.01,,,,drill-feed-slider,0 = top stroke; -0.526 m = full 526 mm feed
+auger_spin_joint,continuous,drill_carriage,auger,0.011000,0.045000,-0.122250,0.000000,0.000000,1.000000,,,0.981,31.415927,,,,auger-spin,continuous about vertical auger axis
+chute_tilt_joint,revolute,drill_mast,transfer_chute,0.009300,-0.058750,-0.030000,0.000000,1.000000,0.000000,-0.872665,0.0,0.2,6.0,,,,chute-tilt,0 = deployed; -50 deg = parked

@@ -6,7 +6,6 @@ or the keyboard. Works on Windows and Linux.
     python drive.py --scene terrain --kind highland --seed 3
     python drive.py --scene step --height 0.10
     python drive.py --scene slope --angle 30 --heading cross
-    python drive.py --design improved          # 206 mm wheels (config.DESIGN_CHANGES)
     python drive.py --scene terrain --auto     # follows the A* path by itself
 
 Xbox controller (plug in or pair before starting). Windows: read through XInput, nothing to
@@ -30,9 +29,6 @@ Live telemetry is shown in the viewer and printed in the terminal.
 """
 import os
 import sys
-
-if "--design" in sys.argv:                      # must be set before config is imported
-    os.environ["ROVER_DESIGN"] = sys.argv[sys.argv.index("--design") + 1]
 
 import argparse  # noqa: E402
 import math  # noqa: E402
@@ -252,7 +248,6 @@ def main():
     ap.add_argument("--angle", type=float, default=20)
     ap.add_argument("--heading", default="up", choices=["up", "down", "cross"])
     ap.add_argument("--friction", type=float, default=C.FRICTION_REGOLITH)
-    ap.add_argument("--design", default="as_built", choices=["as_built", "improved"])
     ap.add_argument("--auto", action="store_true", help="terrain: follow the planned path")
     ap.add_argument("--no-gamepad", action="store_true")
     ap.add_argument("--test-gamepad", action="store_true", help="only show what the controller sends, then exit")
@@ -280,7 +275,7 @@ def main():
     pad = Gamepad() if not a.no_gamepad else None
     cmd = dict(v=0.0, wz=0.0, park=False, reset=False)
     state = dict(vmax=0.5, cam=0, last_rumble=0.0)
-    print(f"design: {C.DESIGN}, wheels {2000 * C.WHEEL_RADIUS:.0f} mm, mass {sim.total_mass:.2f} kg, "
+    print(f"design: REV01, wheels {2000 * C.WHEEL_RADIUS:.1f} mm, mass {sim.total_mass:.3f} kg, "
           f"top speed {V_TOP:.2f} m/s")
 
     def on_key(k):
@@ -319,9 +314,9 @@ def main():
         v.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING
         v.cam.trackbodyid = sim.base
         if mode == 0:     # chase, behind and above
-            v.cam.distance, v.cam.elevation, v.cam.azimuth = 2.2, -20, sim.frame()[3]
+            v.cam.distance, v.cam.elevation, v.cam.azimuth = 2.8, -20, sim.frame()[3]
         else:             # side view, good for obstacles and the suspension
-            v.cam.distance, v.cam.elevation, v.cam.azimuth = 1.8, -5, 90 + sim.frame()[3]
+            v.cam.distance, v.cam.elevation, v.cam.azimuth = 2.3, -5, 90 + sim.frame()[3]
 
     with mujoco.viewer.launch_passive(sim.m, sim.d, key_callback=on_key) as v:
         set_camera(v)

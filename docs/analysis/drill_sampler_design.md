@@ -1,3 +1,5 @@
+> **Historical REV00 design note (13 Dec 2026).** The REV01 drill sampler is modelled as four articulated links (`drill_mast`, `drill_carriage`, `auger`, `transfer_chute`, 3.535 kg total) with the 10 N feed-thrust limit, 300 rpm auger and 7.0 N*m fold effort; current REV01 values and assumptions are in `cad_model/README.md` and `cad_model/joint_table.csv`.
+
 # Drill-sampler module (v2)
 
 Fusion: component `drill-sampler` in `ROVER_MASTER_REV00` (saved 2026-12-13). Mass 3.71 kg. Mounted on the front of the chassis; the sample box sits inside the chassis front bay.

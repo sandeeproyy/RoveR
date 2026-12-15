@@ -1,3 +1,5 @@
+> **Note:** this prompt was written for the REV00 repository state. The current CAD export is REV01 (`cad_model/lunar_rover_rev01.urdf`, 16 links, 15 joints, 22.883 kg, 206.3 mm wheels, 4-DOF drill, 30 rpm Rhino IG32 drives); REV00 campaign results in `docs/simulation/` are archived, and the REV01 MuJoCo pipeline is in `mujoco_sim/`. Check `docs/REPORT_MATERIALS.md` and `cad_model/CHANGES_REV00_to_REV01.md` before using this prompt.
+
 # Prompt: write the final project report from the RoveR repository
 
 Copy everything below the line into the other AI, together with the repository (https://github.com/sandeeproyy/RoveR, branch `main`, or a zip of it).
