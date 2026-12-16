@@ -29,7 +29,7 @@ What changed from REV00 — and from the preceding 197-solid REV01 export — is
 | Folder | What it is |
 |---|---|
 | [`cad/step/`](cad/step) | Full Fusion assembly STEP: current final `ROVER_final.step`, preceding `ROVER_MASTER_REV01_FINAL.step`, plus archived REV00 as-built/improved and early wheel STEP files |
-| [`cad_model/`](cad_model) | Current REV01 simulation model exported from Fusion: `lunar_rover_rev01.urdf` (16 links, 15 joints, 21.356 kg), one binary STL per link, mass/joint/solid traceability CSVs, 102/102 validation report, Gazebo and Simscape files |
+| [`cad_model/`](cad_model) | Current REV01 simulation model exported from Fusion: `lunar_rover_rev01.urdf` (16 links, 15 joints, 21.356 kg), one binary STL per link, mass/joint/solid traceability CSVs, the 9-sheet component mass workbook, 102/102 validation report, Gazebo and Simscape files |
 | [`mujoco_sim/`](mujoco_sim) | REV01 MuJoCo lunar test campaign (obstacles, slopes, crater traverse, drilling), launcher, self-check, and **driving with an Xbox controller** (`python drive.py`) on Windows or Linux |
 | [`docs/simulation/`](docs/simulation) | Archived REV00 simulation results: reports, figures, snapshots, summaries and raw time series |
 | [`docs/requirements/`](docs/requirements) | Mission requirements MR-01–MR-27 and the archived REV00 status against the simulation |

@@ -11,12 +11,16 @@ The final STEP contains **82 top-level components and 179 visible solids**. Mass
 | `link_mass_properties.csv` | Mass, CoM, joint origin, full inertia tensor, solid count and triangle count per link |
 | `joint_table.csv` | One row per joint: type, origin, axis, limits, effort, velocity, mimic |
 | `solid_to_link.csv` | Traceability of all 179 STEP solids to link, BOM item, part name, material, density, mass, CoM and tight STEP bbox |
+| `make_mass_workbook.py` | Builds the formatted Excel workbook from the three CSVs (`python -m pip install openpyxl`, then `python make_mass_workbook.py`) |
+| `ROVER_REV01_component_mass_properties.xlsx` | 9-sheet component workbook: summary, 82 components, 179 solids, 147 BOM items, 16 links, 15 joints, materials, charts and notes |
 | `validation_report.md` | Independent validation: 102/102 checks, full check log, materials and parts-list reconciliation |
 | `CHANGES_REV00_to_REV01.md` | REV00 → REV01 changes, the final mass/material recheck, and the old URDF mesh-origin bug |
 | `gazebo/lunar_rover_rev01/model.config`, `gazebo/test_world.sdf` | Gazebo Sim metadata and test world with a 100 mm step |
 | `simscape/import_lunar_rover_rev01.m` | MATLAB / Simscape Multibody import script |
 | `mujoco/build_mjcf.py` | Builds a native MJCF model and scenes from the URDF (free-floating base, mimic equalities, wheel primitives, CAD hulls) |
 | `mujoco/lunar_rover_rev01.xml`, `mujoco/scene*.xml` | Generated rover MJCF, flat-ground scene and 100 mm step scene |
+
+`ROVER_REV01_component_mass_properties.xlsx` is the shareable component list: one row per top-level Fusion component with its actual assembly name, material(s), mass and weight, CoM and CoG in CAD and ground frames, volume, effective density and tight STEP bounding box. The **Solid details** sheet keeps the 179-solid traceability, **BOM items** reconciles the 147 parts-list leaves, **Links** and **Joints** carry the URDF mass/inertia and limits, and **Notes** documents the 21.355633 kg mass basis and the 152.105 g hidden-part caveat. It is generated from the CSVs by `make_mass_workbook.py`, so it can be rebuilt after any model change.
 
 ## At a glance
 
